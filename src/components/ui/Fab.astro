@@ -1,9 +1,17 @@
 ---
-/* Atalho fixo para a seção de agendamento. Não abre o WhatsApp: quem faz
-   isso, no site inteiro, é só o rodapé. */
+/* Atalho fixo para a aba de agendamento, só no computador: no celular quem faz
+   isso é o botão do meio da barra de abas. Não abre o WhatsApp: quem faz isso, no
+   site inteiro, é só o rodapé. */
+import { paginas } from '@/content/data';
+import { withBase } from '@/lib/paths';
 ---
 
-<a href="#agendamento" class="fab-whats fab-pulso" aria-label="Ir para o agendamento">
+<a
+  href={withBase(paginas.agendar.href)}
+  id="fab"
+  class="fab-whats"
+  aria-label="Ir para o agendamento"
+>
   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path
       d="M8 3v3m8-3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5V19A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6Zm3.8 8.4 2 2 4-4"
@@ -14,3 +22,19 @@
   </svg>
   <span class="fab-rotulo rotulo-caps">Fazer agendamento</span>
 </a>
+
+<script>
+  /* Some onde a tela já traz um botão igual a ele. Aparece no resto do caminho, que
+     é quando faz falta. */
+  const fab = document.getElementById('fab');
+  const onde = document.querySelectorAll('#topo, #chamada, footer');
+  const naTela = new Set<Element>();
+  const olho = new IntersectionObserver(
+    (entradas) => {
+      entradas.forEach((e) => (e.isIntersecting ? naTela.add(e.target) : naTela.delete(e.target)));
+      fab?.classList.toggle('fab-fora', naTela.size > 0);
+    },
+    { rootMargin: '-45% 0px -45% 0px' }
+  );
+  onde.forEach((s) => olho.observe(s));
+</script>

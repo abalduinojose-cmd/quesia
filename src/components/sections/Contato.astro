@@ -1,6 +1,6 @@
 ---
-import { site, contato } from '@/content/data';
-import TituloSecao from '@/components/ui/TituloSecao.astro';
+import { paginas, site } from '@/content/data';
+import { withBase } from '@/lib/paths';
 
 const redes = [
   {
@@ -30,51 +30,42 @@ const redes = [
 ];
 ---
 
-<section
-  id="contato"
-  aria-labelledby="contato-titulo"
-  class="overflow-hidden bg-ink text-bone"
->
-  <div class="mx-auto w-full max-w-[1280px] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
-    <TituloSecao
-      eyebrow="Contato"
-      tema="escuro"
-      tituloId="contato-titulo"
-    >
-      Vamos conversar sobre o <span class="texto-ouro-claro">seu caso</span>?
-    </TituloSecao>
-
-    <p class="anima medida mt-8 text-bone-muted" style="--anima-delay: 80ms">
-      {contato.texto}
-    </p>
-
-    <div class="mt-12 grid gap-6 md:grid-cols-2">
-      <div class="cartao-escuro anima rounded-2xl p-8" style="--anima-delay: 120ms">
-        <p class="rotulo-caps text-gold">Escritório</p>
-        <p class="mt-4 font-display text-[1.5rem] leading-snug text-bone">
+<section id="contato" aria-label="Endereço e canais" class="folha folha-clara">
+  <div class="secao mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <div class="contato-grade">
+      <div class="contato-bloco">
+        <p class="rotulo-caps text-gold-deep">Escritório</p>
+        <p class="mt-3 font-display text-[1.5rem] leading-snug text-ink lg:text-[2rem]">
           {site.endereco.linha1}
         </p>
-        <p class="mt-1 text-bone-muted">{site.endereco.linha2}</p>
+        <p class="mt-1 text-ink-muted">{site.endereco.linha2}</p>
         <a
           href={site.endereco.mapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="link-draw rotulo-caps mt-6 inline-block text-gold"
+          class="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-gold-deep transition-colors duration-300 hover:text-ink"
         >
-          Ver rota no Google Maps&nbsp;&nbsp;→
+          Ver rota no Google Maps <span aria-hidden="true">↗</span>
         </a>
       </div>
 
-      <div class="cartao-escuro anima rounded-2xl p-8" style="--anima-delay: 200ms">
-        <p class="rotulo-caps text-gold">Canais e redes</p>
-        <div class="mt-5 flex items-center gap-4">
+      <div class="contato-bloco">
+        <p class="rotulo-caps text-gold-deep">Atendimento</p>
+        <p class="mt-3 font-display text-[1.25rem] leading-snug text-ink lg:text-[1.4rem]">
+          Presencial em Pedro do Rio e online para todo o Brasil
+        </p>
+        <a href={withBase(paginas.agendar.href)} class="btn-clean mt-5 w-full sm:w-auto">
+          Fazer agendamento
+        </a>
+
+        <div class="mt-7 flex items-center gap-3">
           {redes.map((r) => (
             <a
               href={r.url}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${r.nome}, abre em nova aba`}
-              class="flex h-11 w-11 items-center justify-center rounded-full border border-bone/20 text-bone-muted transition-colors duration-300 hover:border-gold hover:text-gold"
+              class="contato-rede"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
                 <path d={r.icone} fill="currentColor"></path>
@@ -84,17 +75,11 @@ const redes = [
         </div>
         {
           site.email && (
-            <a href={`mailto:${site.email}`} class="link-draw mt-5 inline-block text-bone">
+            <a href={`mailto:${site.email}`} class="link-draw mt-5 inline-block text-ink">
               {site.email}
             </a>
           )
         }
-        <a
-          href="#agendamento"
-          class="link-draw rotulo-caps mt-6 block text-gold"
-        >
-          Fazer agendamento&nbsp;&nbsp;→
-        </a>
       </div>
     </div>
   </div>

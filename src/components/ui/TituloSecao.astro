@@ -1,33 +1,20 @@
 ---
 /**
- * Cabeçalho de seção: eyebrow dourado + título display (conteúdo via slot,
- * para permitir spans .texto-ouro).
- *
- * A numeração gigante apagada ao fundo saiu: contar seção não ajuda quem lê e
- * o numeral competia com o próprio título.
+ * Cabeçalho de seção: rótulo dourado e título (conteúdo via slot, para permitir
+ * spans .texto-ouro). Entra como um bloco só, e não linha por linha.
  */
 interface Props {
   eyebrow: string;
   tema?: 'claro' | 'escuro';
-  alinhar?: 'esq' | 'dir';
   tituloId?: string;
 }
-const { eyebrow, tema = 'claro', alinhar = 'esq', tituloId } = Astro.props;
+const { eyebrow, tema = 'claro', tituloId } = Astro.props;
+const escuro = tema === 'escuro';
 ---
 
-<div class={`relative ${alinhar === 'dir' ? 'text-right' : ''}`}>
-  <p
-    class={`rotulo-caps anima relative z-10 ${tema === 'escuro' ? 'text-gold' : 'text-gold-deep'}`}
-  >
-    {eyebrow}
-  </p>
-  <h2
-    id={tituloId}
-    class={`anima relative z-10 mt-4 font-display text-[clamp(2.1rem,4.2vw,3.35rem)] leading-[1.06] ${
-      tema === 'escuro' ? 'text-bone' : 'text-ink'
-    } ${alinhar === 'dir' ? 'ml-auto' : ''} max-w-3xl`}
-    style="--anima-delay: 80ms"
-  >
+<div class="anima">
+  <p class={`rotulo-caps ${escuro ? 'text-gold' : 'text-gold-deep'}`}>{eyebrow}</p>
+  <h2 id={tituloId} class={`titulo-secao mt-3.5 ${escuro ? 'text-bone' : 'text-ink'}`}>
     <slot />
   </h2>
 </div>

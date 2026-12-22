@@ -1,0 +1,35 @@
+---
+/**
+ * Barra de abas do celular. Fica sempre à mão, com o agendamento no meio, e some
+ * no computador, onde o menu do topo já mostra tudo.
+ */
+import { ordemDoca, paginas, type IdPagina } from '@/content/data';
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  aba?: IdPagina;
+}
+const { aba } = Astro.props;
+---
+
+<nav class="doca" aria-label="Abas do site">
+  {ordemDoca.map(({ id, rotulo, icone }) => (
+    <a
+      href={withBase(paginas[id].href)}
+      class:list={['doca-aba', { 'doca-centro': id === 'agendar' }]}
+      aria-current={id === aba ? 'page' : undefined}
+      data-astro-prefetch="viewport"
+    >
+      {id === aba && <span class="doca-fio" aria-hidden="true" />}
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d={icone}
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+      <span>{rotulo}</span>
+    </a>
+  ))}
+</nav>

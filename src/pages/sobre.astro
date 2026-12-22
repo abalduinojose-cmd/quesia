@@ -1,0 +1,22 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { seoPaginas } from '@/content/data';
+import CapaPagina from '@/components/capa/CapaPagina.astro';
+import Sobre from '@/components/sections/Sobre.astro';
+import Formacao from '@/components/sections/Formacao.astro';
+import ComoFunciona from '@/components/sections/ComoFunciona.astro';
+import ChamadaAgendar from '@/components/sections/ChamadaAgendar.astro';
+import Instagram from '@/components/sections/Instagram.astro';
+---
+
+<SiteLayout aba="sobre" {...seoPaginas.sobre} caminho="/sobre/">
+  <CapaPagina slot="capa" eyebrow="Sobre a advogada" classe="capa-sobre">
+    Um direito que enxerga <span class="texto-ouro-claro">pessoas</span> antes de processos
+  </CapaPagina>
+
+  <Sobre />
+  <Formacao />
+  <ComoFunciona />
+  <ChamadaAgendar />
+  <Instagram />
+</SiteLayout>

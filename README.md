@@ -1,198 +1,153 @@
-# Quesia Constâncio Advocacia · site v3 "Vitrine Cinematográfica"
+# Quesia Constâncio Advocacia · site
 
-Site institucional de página única (Astro 5 estático + Tailwind CSS v4 + Lenis),
-no padrão dos melhores projetos da casa: hero 100dvh full-bleed (foto do ensaio
-no desktop, vídeo 9:16 em tela cheia no mobile, rodando SEMPRE com botão de
-pausa), navbar transparente que vira sólida ao rolar, cartões rounded-3xl com
-gradiente sutil e hover com halo dourado, numeração gigante apagada nas seções,
-dourado em gradiente nos displays (Fraunces + Inter), FAB de WhatsApp em pílula
-expansível. Tokens: bone `#FAF9F9` · ink `#242424` · gold `#C9A851`
-(claro `#E3C883`, profundo `#8A6E2B`). Spec em
-`design/specs/2026-08-01-site-design.md` (NUNCA guardar specs em docs/, o build
-limpa a pasta).
+https://quesiaconstancio.com.br
 
-Importante: mídia de fundo (vídeos do hero e do Sobre) NÃO é gateada por
-prefers-reduced-motion; máquinas com animações do SO desativadas veem os vídeos
-normalmente e a WCAG 2.2.2 é atendida pelos botões de pausa. Só animações de
-entrada respeitam reduced-motion.
+Site estático (Astro 5 + Tailwind CSS v4) com agendamento e painel ligados ao
+Supabase. Cada assunto tem a sua página, e as páginas funcionam como abas: menu em
+cima no computador, barra de abas embaixo no celular.
+
+| Aba                 | Endereço                   | O que tem                                             |
+| ------------------- | -------------------------- | ----------------------------------------------------- |
+| Início              | `/`                        | capa, temas em pasta, prévia do cálculo, avaliações   |
+| Áreas               | `/areas/`                  | todos os temas, cada um já leva ao agendamento        |
+| Cálculo INSS        | `/calculo-previdenciario/` | simulação da aposentadoria, regra por regra           |
+| Sobre               | `/sobre/`                  | a advogada, formação, como funciona, Instagram        |
+| Contato             | `/contato/`                | endereço, mapa, canais e perguntas frequentes         |
+| Agendar             | `/agendar/`                | o formulário, em cinco passos                         |
+| Painel da equipe    | `/admin/`                  | fora do menu, pede login                              |
+| Anúncio             | `/precatorios/`            | fora do menu e do Google, só para campanha            |
+
+Os links de quando o site era uma página só (`/#agendamento`, `/#sobre`...) levam
+sozinhos para a aba certa.
 
 ## Comandos
 
 ```bash
 npm install          # dependências
-npm run assets       # fontes + logo + foto do sobre + vídeo + og (roda tudo)
 npm run dev          # desenvolvimento na porta 5206
-npm run build        # build estático para docs/
-npm run check        # type-check (astro check)
+npm run check        # confere os tipos
+npm run teste:inss   # confere a conta da aposentadoria (rode sempre que mexer nela)
+npm run build        # gera o site em docs/ e fecha a política de segurança
 ```
 
-Scripts de asset individuais: `npm run fonts | logo | fotos | video | og`.
-Os originais ficam copiados em `src-assets/` (logo do cartão, foto do ensaio,
-vídeo bruto do Downloads).
+As imagens têm scripts próprios: `npm run fonts | logo | fotos | video | og | reels | fachada`,
+ou `npm run assets` para todas. Os originais ficam em `src-assets/`. Specs ficam em
+`design/specs/`, nunca em `docs/`, que o build limpa.
 
-## Deploy
-
-Repositório: https://github.com/abalduinojose-cmd/quesia
-Site: https://quesiaconstancio.com.br
+## Publicar
 
 ```bash
 npm run build
+git add <arquivos que mudaram> docs
+git commit
+git push
 ```
 
-Depois `git add -A`, commit e `git push`. O restante é automático: a Action
-`Publicar site` empacota a pasta `docs/` e entrega ao Pages.
+A Action **Publicar site** entrega a pasta `docs/` ao GitHub Pages.
 
-**Domínio.** O endereço principal é `www.quesiaconstancio.com.br`, registrado no
-Registro.br. O apex `quesiaconstancio.com.br` tem registros A para os quatro IPs
-do GitHub e redireciona para o www. O arquivo `public/CNAME` viaja junto com o
-build de propósito: sem ele um deploy pode zerar o domínio configurado no painel
-do GitHub.
+- Liste os arquivos no `git add`. Nada de `git add -A`: este repositório é público.
+- O domínio principal é `quesiaconstancio.com.br`; o `www` redireciona para ele. O
+  arquivo `public/CNAME` viaja no build de propósito: sem ele um deploy pode apagar
+  o domínio nas configurações do repositório.
+- `public/.nojekyll` é obrigatório, e em Settings → Pages a origem é **GitHub Actions**.
 
-O endereço antigo `abalduinojose-cmd.github.io/quesia/` deixou de existir. Com o
-domínio ligado o GitHub redireciona para o domínio novo, e por isso o build
-precisa sair com base na raiz, não em `/quesia`. `build` e `build:pages` fazem a
-mesma coisa hoje.
+## Link de agendamento
 
-Nas configurações do repositório, Pages deve estar em **GitHub Actions**. O
-arquivo `public/.nojekyll` é obrigatório (sem ele o Jekyll do Pages descarta
-pastas iniciadas por underscore) e os assets saem em `assets/` justamente por
-isso.
+https://quesiaconstancio.com.br/agendar/
 
-## Link de agendamento para enviar aos clientes
+É o link para mandar por mensagem. Aceita a área e o tema já escolhidos:
+`/agendar/?area=Sucessório&assunto=Inventário judicial e extrajudicial`. O
+painel tem um botão que copia o endereço.
 
-https://quesiaconstancio.com.br/agendar
+## Cálculo da aposentadoria
 
-Página enxuta que abre direto na escolha da área, sem o site inteiro pela
-frente. É o link para mandar por WhatsApp. O painel tem um botão que copia
-esse endereço.
+- A conta inteira está em `src/lib/previdencia.ts`, sem nada de tela. A tela é
+  `src/components/calculo/Calculadora.astro`.
+- Fontes: Emenda Constitucional 103/2019 (artigos 3º, 15 a 20 e 26) e a tabela do
+  INSS para 2026 a 2033, conferida em dezembro de 2026.
+- `npm run teste:inss` compara com casos conhecidos e com uma segunda conta, feita de
+  outro jeito, em centenas de casos sorteados.
+- **Todo janeiro** muda o piso e o teto do INSS: `calculo.valores`, em
+  `src/content/data.ts`. Os pontos e as idades sobem sozinhos.
+- Ficam de fora, e a página avisa: professor, atividade especial, pessoa com
+  deficiência, trabalhador rural, servidor público e benefícios que não são
+  aposentadoria.
+- Nada do que a pessoa digita sai do aparelho. Se ela seguir para o agendamento, um
+  resumo vai para o campo "Resumo do caso", onde dá para mudar ou apagar.
 
-## Supabase: a advogada atualiza e cai no site na hora
+## Banco de dados (Supabase)
 
-Com o Supabase ligado, o painel salva direto no banco: nada de baixar arquivo
-nem enviar ao GitHub. E o horário que um cliente escolhe some para os próximos
-visitantes automaticamente.
+| Tabela         | Guarda                                     | Quem lê          | Quem escreve                     |
+| -------------- | ------------------------------------------ | ---------------- | -------------------------------- |
+| `agenda`       | horários da semana, bloqueios, antecedência | o site           | só a equipe                      |
+| `agendamentos` | os pedidos e as fichas                     | só a equipe      | o site cria, só a equipe altera  |
+| `equipe`       | quem pode entrar no painel                 | cada um, a sua   | só pelo SQL Editor               |
 
-**Como ligar (uma vez só, cerca de 5 minutos):**
+Para montar do zero: criar o projeto, colar `supabase.sql` inteiro no SQL Editor
+(há uma linha para editar, com o e-mail de quem entra no painel; pode rodar quantas
+vezes quiser), criar o usuário em Authentication → Users, desligar o cadastro
+público e copiar `.env.example` para `.env` com a URL e a chave `anon`. Ela é
+pública por natureza; a `service_role` nunca entra neste projeto.
 
-1. Crie uma conta em https://supabase.com e um projeto novo (plano free serve).
-2. No projeto, abra **SQL Editor**, cole o conteúdo de `supabase.sql` e clique
-   em RUN. Isso cria as tabelas `agenda` e `agendamentos` com as permissões
-   certas (leitura pública, escrita só para quem está logado).
-3. Em **Authentication > Users > Add user**, crie o e-mail e a senha da
-   advogada, deixando "Auto Confirm User" marcado. Repita para a equipe.
-4. Em **Project Settings > Data API**, copie a *Project URL* e a chave
-   *anon public*.
-5. Na raiz do projeto, copie `.env.example` para `.env` e preencha:
+O plano grátis pausa o banco depois de 7 dias sem uso. A Action **Manter o banco
+acordado** faz uma consulta por dia para isso não acontecer. O GitHub desliga essa
+rotina se o repositório ficar 60 dias sem movimento: se o agendamento parar, olhe
+primeiro em Actions.
 
-   ```
-   PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-   PUBLIC_SUPABASE_ANON_KEY=eyJhbGci...
-   ```
+## Painel
 
-6. Rode `npm run build`, faça commit e push. Pronto.
+https://quesiaconstancio.com.br/admin/ com o e-mail e a senha criados no Supabase.
+Para trocar a senha: Supabase → Authentication → Users.
 
-**A troca é automática.** Sem o `.env`, o `/admin` mostra o painel local
-(usuário `quesiaadv`, senha `123456`, com botão Publicar) e o site lê o
-`grade.json`. Assim que as chaves entrarem e o site for gerado de novo, o mesmo
-endereço passa a mostrar o painel do Supabase, com login por e-mail e
-sincronização na hora. Nenhum link muda.
+- **Calendário**: o mês, com o que está livre, marcado e bloqueado.
+- **Cadastros**: pedidos que chegaram e atendimentos marcados.
+- **Grade fixa**: os horários que se repetem toda semana.
+- **Ajustes**: antecedência mínima e quantos dias mostrar.
 
-A chave anon é pública por natureza: quem tem ela só consegue ler a agenda e
-criar um agendamento, nunca alterar horários.
+Sem as chaves no `.env`, o mesmo endereço abre um painel de demonstração, que só
+guarda dados no navegador.
 
-## Agenda e painel da equipe
+## Regras da casa
 
-- **Painel:** https://quesiaconstancio.com.br/admin
-  Usuário `quesiaadv` · senha `123456` (trocar em `src/pages/admin.astro`,
-  constantes `USUARIO` e `SENHA`).
-- Quatro abas:
-  - **Calendário**: mês inteiro, com marcação de dias com atendimento,
-    bloqueados e a contagem de livres. Toque num dia para ver os horários,
-    abrir a ficha de quem agendou, bloquear a data ou **adicionar horários
-    avulsos** (um sábado pontual, por exemplo, sem mexer na grade fixa).
-  - **Cadastros**: ficha de cada atendimento marcado, com nome, contato e
-    observação.
-  - **Grade fixa**: horários que valem para todas as semanas.
-  - **Ajustes**: antecedência mínima e janela de dias.
-- A grade fica em `public/grade.json` e é lida **em tempo de execução**, então
-  publicar horários novos NÃO exige recompilar o site.
-- No painel a equipe marca os horários de cada dia da semana, bloqueia datas
-  (feriado, férias), marca horários já ocupados e ajusta antecedência mínima e
-  quantos dias mostrar.
-- Ao clicar em **Publicar grade**, o painel baixa um `grade.json`. Envie esse
-  arquivo para a pasta `docs/` do repositório (pelo site do GitHub mesmo,
-  "Add file → Upload files", substituindo o antigo). Em 2 a 3 minutos o site
-  mostra os horários novos.
-- Enquanto não publicar, as mudanças ficam salvas só no aparelho de quem editou.
+- Todo texto do site mora em `src/content/data.ts`.
+- Animações e vídeo não dependem de `prefers-reduced-motion`: muito Windows vem com
+  as animações desligadas, e o site parecia parado. As entradas andam com a rolagem,
+  em CSS (`animation-timeline: view()`), e onde não há suporte entra um observador.
+- React só no agendamento e no funil de precatórios. O resto é Astro com scripts
+  pequenos, para a página inicial abrir rápido no celular.
+- Botões levam ao agendamento. WhatsApp, só no rodapé.
+- Publicidade da advocacia (Provimento 205/2021): sem promessa de resultado nem de
+  prazo, e a simulação sempre se apresenta como informativa.
 
-**Limite conhecido:** sem banco de dados, o site não trava o horário sozinho
-quando alguém agenda. A reserva se conclui na conversa do WhatsApp e a equipe
-marca o horário como ocupado no painel. Para reserva automática entre
-visitantes seria necessário um backend (Supabase, por exemplo).
+## Para confirmar com a advogada
 
-## Checklist antes de publicar
-
-- [ ] **OAB/RJ 237.540**: confirmar com a advogada (fonte: Previdenciarista).
-- [x] **Endereço**: confirmado pela advogada em 03/08/2026, Estrada União e
-      Indústria, 19.328, sobreloja, Pedro do Rio, Petrópolis/RJ. O endereço do
-      cartão de visitas (Rua Vereador Carlos Canedo, 161) está desatualizado.
-- [ ] **E-mail profissional**: não localizado; `site.email` está `null`
-      (o bloco só aparece quando preenchido).
-- [ ] **Formação**: bacharelado e pós marcados com * "a confirmar" em
-      `src/content/data.ts` (`formacao`).
-- [ ] **Facebook**: o site usa o link enviado no briefing
-      (`profile.php?id=100090977194195`); o painel do Google aponta para um
-      perfil diferente (`id=100074628966931`). Conferir qual é o atual.
-- [ ] **Horário de funcionamento**: omitido de propósito (o do Google, ter/qui
-      14h-18h, parece incompleto). Se quiser exibir, adicionar em Contato.
-- [ ] **Foto do Sobre**: usando `FOTOS/IMG_6381.jpg` do ensaio (mesa com
-      livros). Para trocar, mude `ORIGEM_FOTO` em `scripts/fotos.mjs` e rode
-      `npm run fotos`.
-- [ ] **Valor da consulta (R$ 150)**: pedido pelo cliente em 04/08/2026. Fica
-      no passo "Valor" do agendamento (`honorarios`, em `src/content/data.ts`),
-      não na home. Vale conferir com a advogada: o Provimento 205/2021 restringe
-      anúncio de honorários em publicidade, e este passo é público. Para tirar,
-      basta apagar o bloco `passo === 3` em `Agendamento.tsx` e a etapa 04 da
-      lista em `PreAgendamentoSecao.astro`.
-- [ ] **Resend**: envio por e-mail continua fora do ar; hoje tudo sai via wa.me
-      pelo wizard `src/components/agendamento/Agendamento.tsx`.
-
-## Avaliações do Google (Provimento 205/2021)
-
-O Provimento 205/2021 da OAB veda depoimentos de clientes na publicidade da
-advocacia. Por isso o site exibe apenas o selo objetivo (5,0 · 46 avaliações,
-com link para o perfil), e a seção completa fica pronta porém desligada.
-
-- Para ligar (decisão da advogada): `avaliacoes.exibir = true` em
-  `src/content/data.ts`. O sumário renumera sozinho.
-- Há **8 avaliações reais** coletadas do perfil público em 01/08/2026 (textos
-  levemente normalizados em ortografia; originais no link do perfil). Avatares
-  saem como inicial em círculo dourado (`foto: null`).
-- Para chegar às 12 com fotos: as 38 restantes exigem paginação no Google
-  Maps com o navegador visível (a sessão autônoma teve o download de fotos de
-  avaliadores bloqueado pelas regras de privacidade). Com o preview aberto,
-  peça ao Claude para completar, ou salve manualmente as fotos em
-  `public/avaliacoes/NN.jpg` e preencha `foto: '/avaliacoes/NN.jpg'`.
+- [ ] OAB/RJ 237.540 (fonte: Previdenciarista).
+- [ ] **Cálculo da aposentadoria**: ler a página e aprovar os textos.
+- [ ] **Avaliações no site** e **valor da consulta (R$ 150)** no passo 4 do
+      agendamento: os dois estão no ar a pedido, e o Provimento 205/2021 tem
+      restrições sobre os dois assuntos. Para desligar as avaliações,
+      `avaliacoes.exibir = false`; para o valor, o passo 3 em `Agendamento.tsx`.
+- [ ] E-mail profissional: `site.email` está vazio e o bloco só aparece preenchido.
+- [ ] Facebook: o perfil do site não é o mesmo que aparece no Google.
+- [x] Endereço: Estrada União e Indústria, 19.328, sobreloja, Pedro do Rio.
 
 ## Estrutura
 
 ```
 src/
-├── content/data.ts        ← TODO o texto do site, tipado (nada hardcoded)
-├── layouts/BaseLayout.astro  (SEO, OG, JSON-LD Attorney, fontes, Lenis, reveals)
-├── styles/global.css      (@theme + material: .cartao, .btn-ouro, .texto-ouro,
-│                           .numeral-fantasma, .fab-whats, véus, sistema .anima)
-├── lib/  wa.ts (links WhatsApp) · schema.ts (JSON-LD) · paths.ts
-└── components/
-    ├── nav/Navbar.astro   (transparente → sólida; menu mobile details/summary)
-    ├── capa/  Hero.astro (foto desktop + vídeo mobile, pausa WCAG) · Selo.astro
-    ├── sections/  Faixa · Sobre (vídeo emoldurado) · Areas (3 cartões) ·
-    │   ComoFunciona · Formacao · Avaliacoes · Faq · Contato · Rodape
-    ├── ui/  TituloSecao · Fab (pílula WhatsApp) · Assinatura · Hairline
-    └── agendamento/PreAgendamento.tsx  (wizard 3 passos → wa.me filtrado)
+├── content/data.ts          todo o texto, tipado
+├── layouts/                 BaseLayout (SEO, segurança, fontes) · SiteLayout (abas)
+├── pages/                   uma por aba, mais admin, precatorios e privacidade
+├── components/
+│   ├── nav/                 Navbar (topo) · Doca (abas do celular)
+│   ├── capa/                Hero (início) · CapaPagina (demais abas) · Selo
+│   ├── sections/            os blocos das páginas
+│   ├── calculo/             PreviaCalculo (início) · Calculadora
+│   ├── agendamento/         Agenda (moldura) · Agendamento.tsx (os cinco passos)
+│   ├── admin/               painel da equipe
+│   └── precatorios/         funil da página de anúncio
+├── lib/                     previdencia · supabase · grade · rolagem · dobras · schema
+└── styles/                  global (base) · secoes (abas) · calculo
+scripts/                     imagens, testar-previdencia e csp
+supabase.sql                 estrutura e segurança do banco
 ```
-
-Única ilha React: `PreAgendamento` (client:visible). Reveals e contadores são
-CSS + IntersectionObserver globais (classe `.anima`), respeitando
-`prefers-reduced-motion`; a mídia de fundo roda sempre. JSON-LD sem
-`aggregateRating` e sem `openingHours`, por coerência com as decisões acima.

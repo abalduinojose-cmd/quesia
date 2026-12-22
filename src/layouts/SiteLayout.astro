@@ -1,0 +1,74 @@
+---
+/**
+ * Moldura de todas as abas: menu do topo, conteúdo, rodapé, atalho do
+ * agendamento (computador) e barra de abas (celular).
+ *
+ * As páginas /precatorios (só para anúncio) e /admin não passam por aqui.
+ */
+import '@/styles/secoes.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/nav/Navbar.astro';
+import Doca from '@/components/nav/Doca.astro';
+import Rodape from '@/components/sections/Rodape.astro';
+import Fab from '@/components/ui/Fab.astro';
+import { ordemDoca, ordemMenu, paginas, type IdPagina } from '@/content/data';
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  aba?: IdPagina;
+  titulo?: string;
+  descricao?: string;
+  caminho?: string;
+  noindex?: boolean;
+  /** Desliga a chamada do rodapé onde a página já termina convidando a agendar */
+  chamada?: boolean;
+  navSolta?: boolean;
+}
+const { aba, titulo, descricao, caminho, noindex, chamada = true, navSolta } = Astro.props;
+
+const doMenu = ordemMenu.map((id) => withBase(paginas[id].href));
+const daDoca = ordemDoca.map(({ id }) => withBase(paginas[id].href));
+---
+
+<BaseLayout {titulo} {descricao} {caminho} {noindex} telaCheia>
+  <Fragment slot="head">
+    {/* De uma aba para outra a página anda para o lado em que a aba está. Precisa
+        estar pronto antes da primeira pintura, por isso é inline e no head. */}
+    <script is:inline define:vars={{ doMenu, daDoca }}>
+      window.addEventListener('pagereveal', (e) => {
+        const troca = e.viewTransition;
+        if (!troca) return;
+        /* Enquanto a troca acontece, a imagem dela cobre a tela e engole o toque de
+           quem já sabe onde quer ir. O toque encerra a troca e vale para o que
+           estiver embaixo do dedo. */
+        const repassar = (c) => {
+          if (c.target !== document.documentElement) return;
+          troca.skipTransition();
+          requestAnimationFrame(() =>
+            document.elementFromPoint(c.clientX, c.clientY)?.closest('a, button')?.click()
+          );
+        };
+        window.addEventListener('click', repassar);
+        troca.finished.finally(() => window.removeEventListener('click', repassar));
+
+        const veio = window.navigation?.activation?.from?.url;
+        if (!troca.types || !veio) return;
+        const ordem = matchMedia('(min-width: 1024px)').matches ? doMenu : daDoca;
+        const de = ordem.indexOf(new URL(veio).pathname);
+        const para = ordem.indexOf(location.pathname);
+        if (de < 0 || para < 0 || de === para) return;
+        troca.types.add(para > de ? 'adiante' : 'volta');
+      });
+    </script>
+    <slot name="head" />
+  </Fragment>
+
+  <Navbar {aba} solta={navSolta} />
+  <slot name="capa" />
+  <main id="conteudo">
+    <slot />
+  </main>
+  <Rodape {chamada} />
+  {aba !== 'agendar' && <Fab />}
+  <Doca {aba} />
+</BaseLayout>

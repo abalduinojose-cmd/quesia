@@ -1,26 +1,19 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import CapaPagina from '@/components/capa/CapaPagina.astro';
 import { site } from '@/content/data';
-import { withBase } from '@/lib/paths';
-import Hairline from '@/components/ui/Hairline.astro';
 ---
 
-<BaseLayout
+<SiteLayout
   titulo={`Política de privacidade · ${site.nome} ${site.sufixo}`}
-  descricao="Como este site trata os seus dados: sem cookies de rastreamento e com contato direto pelo WhatsApp."
-  caminho="/privacidade"
+  descricao="Como este site trata os seus dados: sem cookies de rastreamento, com a calculadora funcionando só no seu aparelho e a agenda protegida por login."
+  caminho="/privacidade/"
+  chamada={false}
 >
-  <main class="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
-    <a href={withBase('/')} class="link-draw rotulo-caps text-gold-deep">
-      ← Voltar ao site
-    </a>
+  <CapaPagina slot="capa" eyebrow="Seus dados">Política de privacidade</CapaPagina>
 
-    <h1 class="mt-10 font-display text-[clamp(2.2rem,5vw,3.4rem)] leading-[1.05] text-ink">
-      Política de privacidade
-    </h1>
-    <Hairline classe="mt-8" />
-
-    <div class="mt-10 flex flex-col gap-6 text-ink-muted">
+  <section aria-label="Política de privacidade" class="folha folha-clara">
+    <div class="secao sob-folha mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 text-ink-muted sm:px-8">
       <p>
         Este site é uma página informativa de {site.nome} {site.sufixo} e foi
         construído para respeitar a sua privacidade.
@@ -29,6 +22,14 @@ import Hairline from '@/components/ui/Hairline.astro';
         Não utilizamos cookies de rastreamento, pixels de publicidade nem
         ferramentas de análise que identifiquem você. Enquanto você apenas
         navega, nenhum dado pessoal é coletado.
+      </p>
+      <p>
+        A calculadora de aposentadoria faz a conta no seu próprio aparelho: data de
+        nascimento e tempo de contribuição não são enviados a lugar nenhum. Enquanto
+        a aba do navegador estiver aberta, o que você digitou nela e as escolhas do
+        agendamento ficam lembrados, e somem quando você a fecha. Se você agendar a
+        partir da calculadora, um resumo da simulação aparece no formulário, e você
+        pode apagar antes de confirmar.
       </p>
       <p>
         Ao concluir um agendamento, os dados que você preencher (nome, telefone
@@ -57,5 +58,5 @@ import Hairline from '@/components/ui/Hairline.astro';
         com a advogada pelo WhatsApp {site.whatsapp.display}.
       </p>
     </div>
-  </main>
-</BaseLayout>
+  </section>
+</SiteLayout>

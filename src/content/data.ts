@@ -351,20 +351,123 @@ export const avaliacoes = {
   ] as Avaliacao[],
 };
 
-/** Seções que entram na navegação e na numeração de fundo */
-export const capitulos = [
-  { id: 'sobre', titulo: 'Sobre a advogada', curto: 'Sobre' },
-  { id: 'agendamento', titulo: 'Agendar atendimento', curto: 'Agendar' },
-  { id: 'areas', titulo: 'Áreas de atuação', curto: 'Áreas' },
-  { id: 'como-funciona', titulo: 'Como funciona', curto: 'Como funciona' },
-  { id: 'formacao', titulo: 'Formação e atuação', curto: 'Formação' },
-  ...(avaliacoes.exibir
-    ? [{ id: 'avaliacoes', titulo: 'O que dizem os clientes', curto: 'Avaliações' }]
-    : []),
-  { id: 'faq', titulo: 'Perguntas frequentes', curto: 'FAQ' },
-  { id: 'holding', titulo: 'Consultoria jurídica e holding', curto: 'Holding' },
-  { id: 'contato', titulo: 'Contato e agendamento', curto: 'Contato' },
+/**
+ * As abas do site: cada assunto tem a sua página. Quem monta o menu do topo, a
+ * barra de baixo do celular, o rodapé e o sentido da passagem entre as páginas é
+ * esta lista.
+ */
+export const paginas = {
+  inicio: { href: '/', titulo: 'Início', curto: 'Início' },
+  areas: { href: '/areas/', titulo: 'Áreas de atuação', curto: 'Áreas' },
+  calculo: {
+    href: '/calculo-previdenciario/',
+    titulo: 'Cálculo da aposentadoria',
+    curto: 'Cálculo INSS',
+  },
+  agendar: { href: '/agendar/', titulo: 'Agendar atendimento', curto: 'Agendar' },
+  sobre: { href: '/sobre/', titulo: 'Sobre a advogada', curto: 'Sobre' },
+  contato: { href: '/contato/', titulo: 'Contato e dúvidas', curto: 'Contato' },
+} as const;
+
+export type IdPagina = keyof typeof paginas;
+
+/** Ordem no menu do topo. "Agendar" fica por último: é o botão, e não um link. */
+export const ordemMenu: IdPagina[] = ['inicio', 'areas', 'calculo', 'sobre', 'contato', 'agendar'];
+
+/** Barra de baixo do celular: cinco cabem, com o agendamento no meio. */
+export const ordemDoca: { id: IdPagina; rotulo: string; icone: string }[] = [
+  {
+    id: 'inicio',
+    rotulo: 'Início',
+    icone: 'M4 11.3 12 4.6l8 6.7M6.3 9.6v9.9h11.4V9.6M10 19.5v-5.2h4v5.2',
+  },
+  {
+    id: 'areas',
+    rotulo: 'Áreas',
+    icone:
+      'M12 4v16M8.4 20h7.2M5 7.2h14M5 7.2l-2.5 6a2.65 2.65 0 0 0 5 0L5 7.2Zm14 0-2.5 6a2.65 2.65 0 0 0 5 0L19 7.2Z',
+  },
+  {
+    id: 'agendar',
+    rotulo: 'Agendar',
+    icone:
+      'M8 3v3m8-3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6Zm3.8 8.6 2.1 2.1 4.2-4.2',
+  },
+  {
+    id: 'calculo',
+    rotulo: 'Cálculo',
+    icone:
+      'M6.6 3.5h10.8A1.6 1.6 0 0 1 19 5.1v13.8a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 18.9V5.1a1.6 1.6 0 0 1 1.6-1.6ZM8.2 6.9h7.6v2.7H8.2zM8.6 13.2h.01M12 13.2h.01M15.4 13.2h.01M8.6 16.8h.01M12 16.8h.01M15.4 16.8h.01',
+  },
+  {
+    id: 'contato',
+    rotulo: 'Contato',
+    icone:
+      'M12 3.6a6.3 6.3 0 0 1 6.3 6.3c0 4.2-4.3 8.5-6.3 10.5-2-2-6.3-6.3-6.3-10.5A6.3 6.3 0 0 1 12 3.6Zm0 4.1a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z',
+  },
 ];
+
+/** Partes de página que o menu do celular e o rodapé também alcançam. */
+export const atalhosDoMenu: { rotulo: string; href: string }[] = [
+  ...(avaliacoes.exibir ? [{ rotulo: 'Avaliações', href: '/#avaliacoes' }] : []),
+  { rotulo: 'Como funciona', href: '/sobre/#como-funciona' },
+  { rotulo: 'Consultoria e holding', href: '/areas/#consultoria' },
+  { rotulo: 'Perguntas frequentes', href: '/contato/#faq' },
+];
+
+/**
+ * Endereços de quando o site era uma página só. Quem ainda tiver um link desses
+ * (WhatsApp, Instagram, Google) cai na aba certa.
+ */
+export const enderecosAntigos: Record<string, string> = {
+  '#agendamento': '/agendar/',
+  '#sobre': '/sobre/',
+  '#formacao': '/sobre/#formacao',
+  '#como-funciona': '/sobre/#como-funciona',
+  '#instagram': '/sobre/#instagram',
+  '#areas': '/areas/',
+  '#holding': '/areas/#consultoria',
+  '#faq': '/contato/#faq',
+  '#contato': '/contato/',
+};
+
+/** Endereço do agendamento com a área, e se quiser o tema, já escolhidos. */
+export const linkAgendar = (area?: string, assunto?: string): string => {
+  const q = new URLSearchParams();
+  if (area) q.set('area', area);
+  if (assunto) q.set('assunto', assunto);
+  const busca = q.toString().replace(/\+/g, '%20');
+  return paginas.agendar.href + (busca ? `?${busca}` : '');
+};
+
+/** Título e descrição de cada aba no Google. */
+export const seoPaginas = {
+  areas: {
+    titulo: 'Direito Previdenciário, Imobiliário e Sucessório em Petrópolis RJ · Quesia Constâncio',
+    descricao:
+      'Aposentadorias e benefícios do INSS, compra e regularização de imóveis, inventários, testamentos e holding familiar. Veja os temas de cada área e agende direto no assunto.',
+  },
+  calculo: {
+    titulo: 'Cálculo da aposentadoria do INSS, regra por regra · Quesia Constâncio Advocacia',
+    descricao:
+      'Simule quando você pode se aposentar pelo INSS: pontos, idade mínima, pedágio de 50% e de 100% e aposentadoria por idade, com as regras de 2026, 2027 e dos próximos anos.',
+  },
+  agendar: {
+    titulo: 'Agendar atendimento · Quesia Constâncio Advocacia',
+    descricao:
+      'Escolha a área, o assunto e o melhor horário para falar com a advogada Quesia Constâncio. Atendimento presencial em Pedro do Rio e online para todo o Brasil.',
+  },
+  sobre: {
+    titulo: 'Dra. Quesia Constâncio, advogada em Pedro do Rio, Petrópolis RJ',
+    descricao:
+      'Conheça a advogada Quesia Constâncio, OAB/RJ 237.540: como trabalha, como é o atendimento presencial e online e o dia a dia do escritório em Pedro do Rio.',
+  },
+  contato: {
+    titulo: 'Contato e endereço em Pedro do Rio, Petrópolis · Quesia Constâncio Advocacia',
+    descricao:
+      'Escritório na Estrada União e Indústria, 19.328, em Pedro do Rio, Petrópolis RJ. Rota no mapa, redes sociais e respostas para as dúvidas mais comuns.',
+  },
+} as const;
 
 export const hero = {
   /* Duas linhas fixas, na ordem em que aparecem sob o título. */
@@ -382,7 +485,7 @@ export const sobre = {
   ],
   especialista: 'Especialista em Previdenciário, Imobiliário e Sucessório.',
   fecho: 'Defendendo seus direitos com paixão.',
-  legendaFoto: 'Quesia Constâncio, advogada · Pedro do Rio, Petrópolis RJ',
+  legendaFoto: 'Advogada · Pedro do Rio, Petrópolis RJ',
 } as const;
 
 export const instagram = {
@@ -571,22 +674,105 @@ export const areasSoAgenda = [
 ] as const;
 
 /**
- * Lista para o submenu de "Áreas de atuação" no menu principal. Junta as três
- * áreas com seção própria, as duas de consultoria e as duas que só existem no
- * agendamento, para quem abre o menu ver de uma vez tudo que a advogada faz.
- *
- * `abreArea` só vai nas que não têm seção na página: o clique leva ao
- * agendamento com a área já marcada, que é o mesmo caminho dos cartões.
+ * Submenu de "Áreas" no menu do topo e no do celular. As cinco com cartão levam
+ * ao cartão delas; as duas que só existem no agendamento abrem o formulário com a
+ * área já marcada.
  */
-export const areasDoMenu: { rotulo: string; href: string; abreArea?: string }[] = [
-  ...areas.map((a) => ({ rotulo: a.tituloCurto, href: '#areas' })),
-  ...servicosExtras.itens.map((a) => ({ rotulo: a.tituloCurto, href: '#holding' })),
-  ...areasSoAgenda.map((a) => ({
+export const areasDoMenu: { rotulo: string; href: string }[] = [
+  ...areas.map((a) => ({ rotulo: a.tituloCurto, href: `${paginas.areas.href}#${a.id}` })),
+  ...servicosExtras.itens.map((a) => ({
     rotulo: a.tituloCurto,
-    href: '#agendamento',
-    abreArea: a.tituloCurto,
+    href: `${paginas.areas.href}#${a.id}`,
   })),
+  ...areasSoAgenda.map((a) => ({ rotulo: a.tituloCurto, href: linkAgendar(a.tituloCurto) })),
 ];
+
+/**
+ * Pasta com três guias, logo depois da capa: a pessoa acha o assunto dela e cai
+ * no formulário com o tema marcado. O nome da guia é o que se fala no balcão, e
+ * não o nome da matéria.
+ */
+export const pasta = {
+  eyebrow: 'Comece por aqui',
+  guias: { previdenciario: 'INSS', imobiliario: 'Imóvel', sucessorio: 'Herança' } as Record<
+    string,
+    string
+  >,
+  convite: 'Toque no seu caso e escolha o horário',
+  outros: 'Outros assuntos',
+} as const;
+
+/** Resumo de "Sobre" na página inicial. O texto inteiro mora na aba dela. */
+export const sobreResumo =
+  'Construí minha carreira alicerçada na premissa de ouvir antes de peticionar. Para mim, cada caso não é apenas um processo, mas uma vida que precisa de suporte.';
+
+/**
+ * Cálculo da aposentadoria. A conta mora em src/lib/previdencia.ts.
+ *
+ * `valores` muda todo começo de ano, quando saem o salário mínimo e o teto novos
+ * do INSS. Trocar os três juntos: a tela sempre diz de que ano eles são.
+ */
+export const calculo = {
+  valores: { ano: 2026, piso: 1621, teto: 8475.55 },
+  conferidoEm: 'dezembro de 2026',
+  regras: {
+    adquirido: {
+      nome: 'Direito adquirido',
+      explica: 'Os requisitos antigos já estavam cumpridos em 13/11/2019 e continuam valendo.',
+    },
+    pontos: {
+      nome: 'Regra dos pontos',
+      explica: 'Soma a idade com o tempo de contribuição. O total exigido sobe 1 ponto por ano.',
+    },
+    progressiva: {
+      nome: 'Idade mínima progressiva',
+      explica: 'Pede tempo de contribuição e uma idade mínima que sobe 6 meses por ano.',
+    },
+    pedagio50: {
+      nome: 'Pedágio de 50%',
+      explica:
+        'Sem idade mínima. Só para quem estava a menos de 2 anos de se aposentar em 13/11/2019: completa o que faltava e mais metade.',
+    },
+    pedagio100: {
+      nome: 'Pedágio de 100%',
+      explica:
+        'Completa o que faltava em 13/11/2019 e mais outro tanto igual. Em troca, o valor é a média inteira dos salários.',
+    },
+    idade: {
+      nome: 'Aposentadoria por idade',
+      explica: 'Para quem tem ao menos 15 anos de contribuição e completa a idade.',
+    },
+    geral: {
+      nome: 'Regra geral',
+      explica: 'É a regra de quem começou a contribuir depois de 13/11/2019.',
+    },
+  },
+  aviso:
+    'Esta é uma simulação informativa, feita com o que você digitou. Não é consulta jurídica nem garante o benefício: quem reconhece o direito é o INSS, e o histórico de cada pessoa pode mudar a conta.',
+  privacidade:
+    'A conta é feita no seu aparelho e nada é enviado. Se você agendar por aqui, um resumo da simulação vai no formulário, e dá para apagar antes de confirmar.',
+  foraDaConta: [
+    'Professor da educação básica',
+    'Trabalho com risco ou insalubridade',
+    'Pessoa com deficiência',
+    'Trabalhador rural',
+    'Servidor público',
+    'BPC LOAS, auxílio por incapacidade e pensão',
+  ],
+  fontes: [
+    {
+      rotulo: 'INSS: regras para 2027',
+      href: 'https://www.gov.br/inss/pt-br/noticias/inss-2027-conheca-as-novas-regras-para-se-aposentar',
+    },
+    {
+      rotulo: 'Emenda Constitucional 103/2019',
+      href: 'https://www2.camara.leg.br/legin/fed/emecon/2019/emendaconstitucional-103-12-novembro-2019-789412-publicacaooriginal-159409-pl.html',
+    },
+    { rotulo: 'Simulador oficial, no Meu INSS', href: 'https://meu.inss.gov.br/' },
+  ],
+  /** Tema do agendamento que recebe quem veio da calculadora */
+  tema: 'Revisões e planejamento previdenciário',
+} as const;
 
 /**
  * Ícone de cada área nas opções do agendamento. Traço fino de 1,5, mesmo
@@ -676,7 +862,7 @@ export const honorarios = {
 export const contato = {
   headline: 'Vamos conversar sobre o seu caso?',
   texto:
-    'O atendimento é humano do primeiro ao último contato. Escolha um horário na agenda ou visite o escritório em Pedro do Rio.',
+    'O atendimento é humano do primeiro ao último contato. Escolha um horário na agenda ou visite o escritório em Pedro\u00a0do\u00a0Rio.',
 } as const;
 
 export const rodape = {

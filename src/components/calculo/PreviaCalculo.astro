@@ -1,0 +1,144 @@
+---
+/**
+ * Prévia do cálculo na página inicial: sexo, ano de nascimento e a resposta muda na
+ * hora. É só a conta da idade; quem quer as outras regras segue para a aba de
+ * cálculo, que já abre com o que foi escolhido aqui.
+ */
+import { paginas } from '@/content/data';
+import { GERAL } from '@/lib/previdencia';
+import { withBase } from '@/lib/paths';
+import TituloSecao from '@/components/ui/TituloSecao.astro';
+
+const nasceu = 1970;
+---
+
+<section id="previa-calculo" aria-labelledby="previa-titulo" class="folha folha-escura atmosfera-agenda">
+  <div class="brilho-agenda" aria-hidden="true"></div>
+  <div class="malha-agenda" aria-hidden="true"></div>
+
+  <div
+    class="secao sob-folha recua-leve relative z-10 mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12"
+  >
+    <div
+      class="previa"
+      id="previa"
+      data-idade-mulher={GERAL.mulher.idade}
+      data-idade-homem={GERAL.homem.idade}
+    >
+      <div class="previa-controles">
+        <TituloSecao eyebrow="Cálculo da aposentadoria" tema="escuro" tituloId="previa-titulo">
+          Em que ano você <span class="texto-ouro-claro">se aposenta</span>?
+        </TituloSecao>
+
+        <div class="anima">
+          <div class="duas-opcoes" role="radiogroup" aria-label="Você é mulher ou homem">
+            <label><input type="radio" name="previa-sexo" value="mulher" checked /><span>Mulher</span></label>
+            <label><input type="radio" name="previa-sexo" value="homem" /><span>Homem</span></label>
+          </div>
+
+          <label for="previa-ano" class="previa-rotulo">
+            Ano em que você nasceu <output for="previa-ano" id="previa-nasceu">{nasceu}</output>
+          </label>
+          <input
+            type="range"
+            id="previa-ano"
+            class="regua"
+            min="1950"
+            max="2005"
+            step="1"
+            value={nasceu}
+          />
+        </div>
+      </div>
+
+      <div class="previa-resposta anima" style="--i: 1">
+        <p class="previa-ano" id="previa-resultado" aria-hidden="true">{nasceu + GERAL.mulher.idade}</p>
+        <div class="previa-vida" aria-hidden="true"><i></i></div>
+        <p class="previa-texto" id="previa-texto" role="status"></p>
+        <a href={withBase(paginas.calculo.href)} id="previa-segue" class="btn-clean">
+          Fazer o cálculo completo
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const previa = document.getElementById('previa');
+  const regua = document.getElementById('previa-ano') as HTMLInputElement | null;
+
+  if (previa && regua) {
+    const numero = document.getElementById('previa-resultado')!;
+    const texto = document.getElementById('previa-texto')!;
+    const nasceu = document.getElementById('previa-nasceu')!;
+    const agora = new Date().getFullYear();
+    let mostrado = Number(numero.textContent);
+    let quadro = 0;
+
+    const sexo = () =>
+      previa.querySelector<HTMLInputElement>('input[name="previa-sexo"]:checked')?.value ===
+      'homem'
+        ? 'homem'
+        : 'mulher';
+
+    /* O número corre até o novo ano. Arrastando a régua ele já anda sozinho, e o
+       percurso curto não se nota; trocando mulher por homem, se vê os três anos. */
+    const correr = (alvo: number) => {
+      cancelAnimationFrame(quadro);
+      const de = mostrado;
+      const inicio = performance.now();
+      const passo = (t: number) => {
+        const p = Math.min(1, (t - inicio) / 420);
+        mostrado = Math.round(de + (alvo - de) * (1 - Math.pow(1 - p, 3)));
+        numero.textContent = String(mostrado);
+        if (p < 1) quadro = requestAnimationFrame(passo);
+      };
+      quadro = requestAnimationFrame(passo);
+    };
+
+    const contar = () => {
+      const s = sexo();
+      const idade = Number(s === 'homem' ? previa.dataset.idadeHomem : previa.dataset.idadeMulher);
+      const ano = Number(regua.value);
+      const alvo = ano + idade;
+      const falta = alvo - agora;
+      const vivido = Math.max(0, Math.min(1, (agora - ano) / idade));
+
+      nasceu.textContent = String(ano);
+      const min = Number(regua.min);
+      regua.style.setProperty('--cheio', String((ano - min) / (Number(regua.max) - min)));
+      previa.style.setProperty('--vivido', String(vivido));
+      correr(alvo);
+
+      const quando =
+        falta > 1
+          ? `Faltam ${falta} anos para os seus ${idade}`
+          : falta === 1
+            ? `Falta 1 ano para os seus ${idade}`
+            : falta === 0
+              ? `É neste ano que você faz ${idade}`
+              : `Você já passou dos ${idade}`;
+      const minimo =
+        s === 'homem'
+          ? '15 anos de contribuição (20 se começou depois de 2019)'
+          : '15 anos de contribuição';
+      texto.textContent =
+        `${quando}, a idade de quem tem ${minimo}.` +
+        (falta > 0 ? ' Com mais tempo, pode ser antes.' : '');
+    };
+
+    regua.addEventListener('input', contar);
+    previa.querySelectorAll('input[name="previa-sexo"]').forEach((r) =>
+      r.addEventListener('change', contar)
+    );
+    contar();
+
+    document.getElementById('previa-segue')?.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem('qc-previa', JSON.stringify({ sexo: sexo(), ano: Number(regua.value) }));
+      } catch {
+        /* sem armazenamento, a outra aba só abre em branco */
+      }
+    });
+  }
+</script>

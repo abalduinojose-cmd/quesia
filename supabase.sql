@@ -104,6 +104,27 @@ create policy "agenda escrita equipe"
   with check (public.eh_equipe());
 
 
+-- --- só horários --------------------------------------------------------------
+-- Esta linha guarda a grade. A ficha de quem reservou cada horário mora na tabela
+-- agendamentos, que pede login, e esta trava mantém as duas coisas separadas.
+
+create or replace function public.agenda_sem_fichas()
+returns trigger
+language plpgsql
+set search_path = public
+as $fn$
+begin
+  new.grade := new.grade - 'reservas';
+  return new;
+end;
+$fn$;
+
+drop trigger if exists agenda_sem_fichas on public.agenda;
+create trigger agenda_sem_fichas
+  before insert or update on public.agenda
+  for each row execute function public.agenda_sem_fichas();
+
+
 -- =============================================================================
 -- 2. AGENDAMENTOS
 -- =============================================================================

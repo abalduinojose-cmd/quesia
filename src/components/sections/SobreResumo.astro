@@ -1,0 +1,55 @@
+---
+/** Quem atende, em uma frase. O texto inteiro mora na aba "Sobre". */
+import { paginas, site, sobre, sobreResumo } from '@/content/data';
+import { withBase } from '@/lib/paths';
+import TituloSecao from '@/components/ui/TituloSecao.astro';
+---
+
+<section id="quem-atende" aria-labelledby="quem-atende-titulo" class="folha folha-clara">
+  <div class="secao mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <div class="resumo-grade">
+      <figure class="resumo-foto anima">
+        <div class="sobre-moldura">
+          <picture>
+            <source
+              type="image/avif"
+              srcset={`${withBase('/sobre/quesia-640.avif')} 640w, ${withBase('/sobre/quesia-960.avif')} 960w`}
+              sizes="(min-width: 1024px) 420px, 92vw"
+            />
+            <img
+              src={withBase('/sobre/quesia-960.webp')}
+              srcset={`${withBase('/sobre/quesia-640.webp')} 640w, ${withBase('/sobre/quesia-960.webp')} 960w`}
+              sizes="(min-width: 1024px) 420px, 92vw"
+              alt={`Dra. ${site.nome} no escritório de Pedro do Rio`}
+              width="960"
+              height="1280"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </div>
+      </figure>
+
+      <div>
+        <TituloSecao eyebrow="Quem vai te atender" tituloId="quem-atende-titulo">
+          Um direito que enxerga <span class="texto-ouro">pessoas</span> antes de processos
+        </TituloSecao>
+        <p class="anima medida-curta mt-5 text-[1.05rem] text-ink-muted lg:mt-7">{sobreResumo}</p>
+        <p class="anima mt-6 font-display text-[1.2rem] leading-tight text-ink">
+          Dra. {site.nome}
+          <span class="mt-1 block font-sans text-[0.9rem] font-normal text-ink-muted">
+            {site.oab} · {sobre.legendaFoto.replace('Advogada · ', '')}
+          </span>
+        </p>
+        <a href={withBase(paginas.sobre.href)} class="seguir anima mt-6">
+          Conhecer a advogada
+          <span class="acao-seta" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+              <path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

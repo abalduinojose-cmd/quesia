@@ -1,45 +1,46 @@
 ---
-/** Chamada de ênfase para o agendamento, entre o Sobre e a agenda. */
-import { avaliacoes } from '@/content/data';
+/**
+ * Chamada para a agenda, logo depois de "Como funciona": é quando a pessoa acabou
+ * de entender o caminho e pode dar o primeiro passo.
+ */
+import { avaliacoes, paginas } from '@/content/data';
+import { withBase } from '@/lib/paths';
 ---
 
-<section aria-label="Agende seu atendimento" class="bg-bone-dim">
-  <div class="mx-auto w-full max-w-[1280px] px-5 pb-24 sm:px-8 lg:px-12">
+<section id="chamada" aria-label="Agende seu atendimento" class="secao-cinza-sai">
+  <div class="mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
     <div
-      class="anima relative isolate overflow-hidden rounded-3xl bg-ink px-7 py-12 text-bone sm:px-12 sm:py-14"
+      class="anima relative isolate overflow-clip rounded-[1.75rem] bg-ink px-6 py-9 text-bone shadow-[0_40px_70px_-46px_rgb(43_34_22/0.62)] sm:px-12 sm:py-14 lg:px-16"
     >
       <div
-        class="absolute inset-0 bg-[radial-gradient(120%_90%_at_10%_0%,rgb(201_168_81/0.20),transparent_62%)]"
+        class="absolute inset-0 -z-10 bg-[radial-gradient(110%_120%_at_8%_0%,rgb(201_168_81/0.24),transparent_60%)]"
         aria-hidden="true"
       >
       </div>
 
       <div
-        class="relative flex flex-col items-start gap-9 lg:flex-row lg:items-center lg:justify-between lg:gap-14"
+        class="flex flex-col items-start gap-7 lg:flex-row lg:items-center lg:justify-between lg:gap-14"
       >
         <div class="max-w-xl">
           <p class="rotulo-caps text-gold">Agenda aberta</p>
-          <p
-            class="mt-4 font-display text-[clamp(1.9rem,3.6vw,2.75rem)] leading-[1.1]"
-          >
-            Escolha o <span class="texto-ouro-claro">dia e a hora</span> que cabem na
-            sua rotina
+          <p class="titulo-secao mt-3.5 !text-[clamp(1.68rem,3.4vw,2.75rem)]">
+            Escolha o <span class="texto-ouro-claro whitespace-nowrap">dia e a hora</span> que cabem
+            na sua rotina
           </p>
-          <p class="medida mt-4 text-[1rem] text-bone-muted">
+          <p class="medida mt-4 text-[1rem] leading-relaxed text-bone-muted">
             A agenda mostra os horários livres da advogada. Você escolhe, o horário
             fica reservado na hora e a confirmação vem em seguida.
           </p>
         </div>
 
-        <div class="flex w-full shrink-0 flex-col gap-4 sm:w-auto">
-          <a href="#agendamento" class="btn-clean w-full justify-center text-[0.98rem] sm:w-auto sm:px-9">
+        <div class="flex w-full shrink-0 flex-col items-center gap-2 sm:w-auto">
+          <a href={withBase(paginas.agendar.href)} class="btn-clean w-full sm:w-auto sm:px-9">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
                 d="M8 3v3m8-3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5V19A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6Z"
                 stroke="currentColor"
                 stroke-width="1.6"
-                stroke-linecap="round"
-              ></path>
+                stroke-linecap="round"></path>
             </svg>
             Ver horários disponíveis
           </a>
@@ -47,7 +48,7 @@ import { avaliacoes } from '@/content/data';
             href={avaliacoes.url}
             target="_blank"
             rel="noopener noreferrer"
-            class="rotulo-caps flex items-center justify-center gap-2 text-bone-muted transition-colors hover:text-gold sm:justify-start"
+            class="flex min-h-11 items-center gap-2 text-[0.88rem] text-bone-muted transition-colors duration-300 hover:text-gold"
           >
             <span class="text-gold" aria-hidden="true">★</span>
             {avaliacoes.nota} no Google · {avaliacoes.total} avaliações

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Grade } from './grade';
+import type { Grade, Reserva } from './grade';
 
 /**
  * Supabase é opcional: sem as chaves, o site cai no grade.json de sempre e o
@@ -119,9 +119,12 @@ export async function lerGradeRemota(): Promise<Grade | null> {
 export async function salvarGradeRemota(grade: Grade): Promise<string | null> {
   const sb = supabase();
   if (!sb) return 'Supabase não configurado';
+  /* A agenda guarda só horários. As fichas moram na tabela de agendamentos. */
+  const publica = { ...grade };
+  delete publica.reservas;
   const { error } = await sb
     .from('agenda')
-    .upsert({ id: 1, grade, atualizado_em: new Date().toISOString() });
+    .upsert({ id: 1, grade: publica, atualizado_em: new Date().toISOString() });
   return error ? error.message : null;
 }
 
@@ -283,4 +286,99 @@ export async function mudarSituacao(
   }
   const { error } = await sb.from('agendamentos').update({ situacao }).eq('id', id);
   return error ? error.message : null;
+}
+
+/* ---------------------------------------------------------------------------
+   Fichas do painel
+
+   Quem está em cada horário sai sempre desta tabela, que só abre com o login da
+   equipe. A que a equipe marca à mão mora aqui também: a tabela exige nome,
+   contato e área, então o que ficar em branco recebe os textos abaixo, e a tela
+   os trata como vazios.
+--------------------------------------------------------------------------- */
+const DO_ESCRITORIO = 'Marcado pelo escritório';
+const SEM_NOME = 'Horário fechado';
+const SEM_CONTATO = 'não informado';
+
+export interface Ficha {
+  /** "AAAA-MM-DDTHH:MM" */
+  id: string;
+  pedido?: number;
+  nome: string;
+  contato: string;
+  /** área e assunto escolhidos no site */
+  tema: string;
+  observacao: string;
+  doEscritorio: boolean;
+}
+
+export function fichaDoAgendamento(a: Agendamento): Ficha {
+  const doEscritorio = a.area === DO_ESCRITORIO;
+  return {
+    id: `${a.data}T${a.hora.slice(0, 5)}`,
+    pedido: a.id,
+    nome: a.nome === SEM_NOME ? '' : a.nome,
+    contato: a.contato === SEM_CONTATO ? '' : a.contato,
+    tema: doEscritorio ? '' : [a.area, a.assunto].filter(Boolean).join(' · '),
+    observacao: a.resumo ?? '',
+    doEscritorio,
+  };
+}
+
+/** Cria ou atualiza a ficha de um horário. Devolve o motivo quando não grava. */
+export async function salvarFicha(
+  f: Pick<Ficha, 'id' | 'pedido' | 'nome' | 'contato' | 'observacao'>
+): Promise<string | null> {
+  const sb = supabase();
+  if (!sb) return 'Supabase não configurado';
+  const dados = {
+    nome: f.nome.trim().slice(0, 80) || SEM_NOME,
+    contato: f.contato.trim().slice(0, 120) || SEM_CONTATO,
+    resumo: f.observacao.trim().slice(0, 1000) || null,
+  };
+  const { error } = f.pedido
+    ? await sb.from('agendamentos').update(dados).eq('id', f.pedido)
+    : await sb.from('agendamentos').insert({
+        ...dados,
+        data: f.id.slice(0, 10),
+        hora: f.id.slice(11, 16),
+        area: DO_ESCRITORIO,
+        assunto: null,
+        modalidade: 'A combinar',
+        situacao: 'confirmado',
+      });
+  if (!error) return null;
+  return error.code === '23505' ? 'este horário já tem outro agendamento' : error.message;
+}
+
+/**
+ * Leva para a tabela de agendamentos as fichas de uma versão antiga do painel.
+ * Só diz que sim quando todas têm lugar garantido.
+ */
+export async function recolherReservas(reservas: Reserva[]): Promise<boolean> {
+  const sb = supabase();
+  if (!sb) return false;
+  for (const r of reservas) {
+    if (!r.nome && !r.contato && !r.observacao) continue;
+    const { data, error } = await sb
+      .from('agendamentos')
+      .select('id')
+      .eq('data', r.id.slice(0, 10))
+      .eq('hora', r.id.slice(11, 16))
+      .neq('situacao', 'cancelado')
+      .limit(1);
+    if (error) return false;
+    if (data.length) continue;
+    /* A tabela recusa contato com menos de 8 letras: o curto vai na observação */
+    const contato = r.contato?.trim() ?? '';
+    const curto = contato.length < 8;
+    const falhou = await salvarFicha({
+      id: r.id,
+      nome: r.nome.trim().length > 1 ? r.nome : '',
+      contato: curto ? '' : contato,
+      observacao: [r.observacao, curto && contato].filter(Boolean).join(' · '),
+    });
+    if (falhou) return false;
+  }
+  return true;
 }

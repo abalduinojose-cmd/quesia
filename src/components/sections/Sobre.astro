@@ -1,64 +1,74 @@
 ---
-import { sobre } from '@/content/data';
+/**
+ * Aba "Sobre": o retrato nasce na capa escura e desce para o papel claro, com o
+ * texto ao lado. O título é o da própria capa.
+ */
+import { site, sobre } from '@/content/data';
 import { withBase } from '@/lib/paths';
-import TituloSecao from '@/components/ui/TituloSecao.astro';
+
+const [abertura, ...continua] = sobre.paragrafos;
 ---
 
-<section id="sobre" aria-labelledby="sobre-titulo" class="overflow-hidden bg-bone">
-  <div class="mx-auto w-full max-w-[1280px] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
-    <TituloSecao
-      eyebrow="Sobre a advogada"
-      tituloId="sobre-titulo"
-    >
-      Um direito que enxerga <span class="texto-ouro">pessoas</span> antes de processos
-    </TituloSecao>
-
-    <div class="mt-14 grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
-      <div class="lg:col-span-7">
-        {sobre.paragrafos.map((p, i) => (
-          <p class="anima medida mt-6 first:mt-0 text-ink-muted" style={`--anima-delay: ${i * 90}ms`}>
-            {p}
-          </p>
-        ))}
-
-        <div class="anima mt-10 border-t border-gold-soft pt-8" style="--anima-delay: 300ms">
-          <p class="rotulo-caps text-gold-deep">{sobre.especialista}</p>
-          <p class="mt-3 font-display text-[1.5rem] italic leading-snug text-ink">
-            {sobre.fecho}
-          </p>
-        </div>
-      </div>
-
-      <figure class="anima relative mx-auto w-full max-w-[360px] lg:col-span-5" style="--anima-delay: 150ms">
-        <div
-          class="absolute -inset-4 rounded-[2rem] border border-gold-soft"
-          aria-hidden="true"
-        >
-        </div>
-        <div class="relative aspect-[3/4] overflow-hidden rounded-3xl shadow-[0_28px_60px_-30px_rgb(36_36_36/0.45)]">
+<section id="sobre" aria-label={sobre.headline} class="folha folha-clara">
+  <div class="secao mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <div class="sobre-grade">
+      <figure class="sobre-foto">
+        <div class="sobre-moldura">
           <picture>
             <source
               type="image/avif"
               srcset={`${withBase('/sobre/quesia-640.avif')} 640w, ${withBase('/sobre/quesia-960.avif')} 960w`}
-              sizes="(min-width: 1024px) 360px, 86vw"
+              sizes="(min-width: 1024px) 480px, 92vw"
             />
             <img
               src={withBase('/sobre/quesia-960.webp')}
               srcset={`${withBase('/sobre/quesia-640.webp')} 640w, ${withBase('/sobre/quesia-960.webp')} 960w`}
-              sizes="(min-width: 1024px) 360px, 86vw"
-              alt="Dra. Quesia Constâncio"
+              sizes="(min-width: 1024px) 480px, 92vw"
+              alt={`Dra. ${site.nome} no escritório de Pedro do Rio`}
               width="960"
               height="1280"
-              loading="lazy"
+              fetchpriority="high"
               decoding="async"
-              class="h-full w-full object-cover"
             />
           </picture>
         </div>
-        <figcaption class="rotulo-caps mt-5 text-center text-ink-muted">
-          {sobre.legendaFoto}
+        <figcaption class="sobre-etiqueta">
+          <span class="font-display text-[1.14rem] leading-tight text-ink">{site.nome}</span>
+          <span class="text-[0.84rem] leading-snug text-ink-muted">{sobre.legendaFoto}</span>
         </figcaption>
       </figure>
+
+      <div class="sobre-texto">
+        <p class="medida text-ink-muted">{abertura}</p>
+
+        <div class="dobra sobre-dobra mt-2 lg:mt-0">
+          <button
+            type="button"
+            class="dobra-botao"
+            aria-expanded="false"
+            aria-controls="sobre-continua"
+          >
+            <span data-rotulo-aberto="Mostrar menos">Continuar lendo</span>
+            <svg class="dobra-sinal" width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+          <div id="sobre-continua" class="dobra-corpo">
+            <div class="dobra-miolo">
+              {continua.map((p) => (
+                <p class="medida pt-4 text-ink-muted lg:pt-5">{p}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="sobre-fecho anima">
+          <p class="font-display text-[clamp(1.4rem,1.9vw,1.6rem)] italic leading-snug text-ink">
+            {sobre.fecho}
+          </p>
+          <p class="mt-1.5 text-[0.95rem] text-gold-deep">{sobre.especialista}</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>

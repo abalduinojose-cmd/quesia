@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   descreveEscolha,
@@ -14,6 +14,7 @@ import {
   lerHorariosTomados,
   temSupabase,
 } from '@/lib/supabase';
+import { irPara } from '@/lib/rolagem';
 
 /**
  * Agendamento em 5 passos: área, modalidade, dia e horário, valor, dados.
@@ -71,6 +72,31 @@ const esquemaContato = z
 
 const rotulos = ['Assunto', 'Atendimento', 'Data', 'Valor', 'Dados'];
 
+/* O site é dividido em abas: um toque em "Início" no meio do caminho não pode
+   custar as escolhas já feitas. Guarda só as escolhas, nunca nome, contato ou o
+   caso, e some quando a aba do navegador fecha. */
+const CHAVE_ESCOLHAS = 'qc-agendar';
+/** Resumo que a calculadora deixa para quem segue dela para cá */
+const CHAVE_SIMULACAO = 'qc-simulacao';
+
+interface Escolhas {
+  passo: number;
+  area: string | null;
+  assunto: string | null;
+  modalidade: string | null;
+  dia: string | null;
+  hora: string | null;
+  cienteValor: boolean | null;
+}
+
+function lerDaSessao(chave: string): string | null {
+  try {
+    return sessionStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+}
+
 export default function Agendamento({
   areasOpcoes,
   assuntos,
@@ -95,6 +121,8 @@ export default function Agendamento({
   const [nome, setNome] = useState('');
   const [contato, setContato] = useState('');
   const [resumo, setResumo] = useState('');
+  /* O resumo do caso veio da calculadora: a tela avisa, para a pessoa conferir */
+  const [veioDaSimulacao, setVeioDaSimulacao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [erroContato, setErroContato] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -109,6 +137,33 @@ export default function Agendamento({
   const [dias, setDias] = useState<Dia[]>([]);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const primeiraRender = useRef(true);
+  /** Quando a escolha veio pronta, do endereço ou da visita de há pouco */
+  const veioPronta = useRef(-Infinity);
+  /** A última foto das escolhas, para conferir quando a agenda chegar */
+  const escolhas = useRef<Escolhas>({
+    passo: 0,
+    area: null,
+    assunto: null,
+    modalidade: null,
+    dia: null,
+    hora: null,
+    cienteValor: null,
+  });
+  const progressoRef = useRef<HTMLDivElement>(null);
+  const molduraRef = useRef<HTMLDivElement>(null);
+  const conteudoRef = useRef<HTMLDivElement>(null);
+  const alturaRef = useRef(0);
+  const crescendo = useRef<Animation | null>(null);
+  const resumoRef = useRef<HTMLDivElement>(null);
+
+  /* Onde a pessoa está no fluxo, contando as telas intermediárias (os temas da
+     área e a recusa do valor). Comparar com a anterior diz se ela avançou ou
+     voltou, e a troca entra pelo lado certo. */
+  const cena = passo * 2 + (passo === 0 && area ? 1 : 0) + (passo === 3 && cienteValor === false ? 1 : 0);
+  const [rumo, setRumo] = useState({ cena, sentido: 'avanca' });
+  if (rumo.cena !== cena) {
+    setRumo({ cena, sentido: cena > rumo.cena ? 'avanca' : 'volta' });
+  }
 
   const carregarAgenda = async () => {
     /* Com Supabase a agenda vem do banco e já desconta o que foi reservado.
@@ -135,8 +190,17 @@ export default function Agendamento({
     carregarAgenda()
       .then((g) => {
         if (!vivo || !g) return;
+        const livres = diasDisponiveis(g);
         setGrade(g);
-        setDias(diasDisponiveis(g));
+        setDias(livres);
+        /* O horário lembrado de antes pode ter sido reservado por outra pessoa */
+        const { dia: d, hora: h } = escolhas.current;
+        if (d && !livres.some((x) => x.iso === d && (!h || x.horarios.includes(h)))) {
+          veioPronta.current = performance.now();
+          setDia(null);
+          setHora(null);
+          setPasso((p) => Math.min(p, 2));
+        }
       })
       .finally(() => vivo && setCarregando(false));
     return () => {
@@ -149,8 +213,47 @@ export default function Agendamento({
       primeiraRender.current = false;
       return;
     }
+    /* Não foi um passo da pessoa: a página fica onde o link a deixou */
+    if (performance.now() - veioPronta.current < 500) return;
     tituloRef.current?.focus({ preventScroll: true });
+
+    /* No celular a opção tocada costuma estar lá embaixo, e a pergunta seguinte
+       nascia acima da tela. Só mexe na página se o cartão já está à vista. */
+    const barra = progressoRef.current;
+    if (!barra) return;
+    const { top } = barra.getBoundingClientRect();
+    const cartao = barra.parentElement?.getBoundingClientRect();
+    if (!cartao || cartao.bottom < 0 || cartao.top > window.innerHeight) return;
+    const nav = document.getElementById('navbar');
+    const presa = nav && getComputedStyle(nav).position === 'fixed';
+    const folga = (presa ? nav.offsetHeight : 0) + 12;
+    if (top < folga || top > window.innerHeight * 0.6) void irPara(window.scrollY + top - folga);
+  }, [cena]);
+
+  /* A lista de passos ao lado do cartão acompanha */
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('qc:passo', { detail: passo }));
   }, [passo]);
+
+  /* O cartão cresce e encolhe junto com o conteúdo, em vez de saltar de altura e
+     empurrar o resto da página de uma vez. */
+  useLayoutEffect(() => {
+    const moldura = molduraRef.current;
+    const conteudo = conteudoRef.current;
+    if (!moldura || !conteudo) return;
+    const nova = conteudo.offsetHeight;
+    const antes =
+      crescendo.current?.playState === 'running'
+        ? moldura.getBoundingClientRect().height
+        : alturaRef.current;
+    alturaRef.current = nova;
+    if (!antes || !nova || Math.abs(nova - antes) < 4) return;
+    crescendo.current?.cancel();
+    crescendo.current = moldura.animate(
+      { height: [`${antes}px`, `${nova}px`] },
+      { duration: 460, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+    );
+  });
 
   const listaAssuntos = area ? (assuntos[area] ?? []) : [];
   /* No passo 0 o voltar desfaz a área escolhida antes de sair do passo. */
@@ -176,28 +279,67 @@ export default function Agendamento({
     if ((assuntos[a] ?? []).length === 0) setPasso(1);
   };
 
-  /* Atalho de fora: os cartões de área e o parâmetro ?area= da URL abrem o
-     wizard já na lista de temas daquela área, então só falta escolher o tema. */
+  /* Chegada. Com ?area= (e ?assunto=) no endereço, abre no ponto certo: é assim
+     que os cartões de área, a pasta da página inicial e a calculadora mandam para
+     cá. Sem nada no endereço, retoma de onde a pessoa parou nesta visita. */
   useEffect(() => {
-    const abrir = (nome: string) => {
-      const achou = areasOpcoes.find(
-        (o) => o.toLowerCase() === nome.trim().toLowerCase()
-      );
-      if (!achou) return;
-      setPasso(0);
-      setErro(null);
+    const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const busca = new URLSearchParams(window.location.search);
+    const achou = areasOpcoes.find((o) => igual(o, busca.get('area') ?? ''));
+
+    if (achou) {
+      const temas = assuntos[achou] ?? [];
+      const tema = temas.find((t) => igual(t, busca.get('assunto') ?? '')) ?? null;
+      veioPronta.current = performance.now();
       setArea(achou);
-      setAssunto(null);
-      if ((assuntos[achou] ?? []).length === 0) setPasso(1);
-    };
+      setAssunto(tema);
+      if (tema || temas.length === 0) setPasso(1);
+    } else {
+      try {
+        const g = JSON.parse(lerDaSessao(CHAVE_ESCOLHAS) ?? 'null') as Escolhas | null;
+        if (g?.area && areasOpcoes.includes(g.area)) {
+          veioPronta.current = performance.now();
+          escolhas.current = g;
+          setArea(g.area);
+          setAssunto(g.assunto);
+          setModalidade(g.modalidade);
+          setDia(g.dia);
+          setHora(g.hora);
+          setCienteValor(g.cienteValor);
+          setPasso(Math.max(0, Math.min(4, Number(g.passo) || 0)));
+        }
+      } catch {
+        /* guardado por uma versão antiga do site: começa do zero */
+      }
+    }
 
-    const daUrl = new URLSearchParams(window.location.search).get('area');
-    if (daUrl) abrir(daUrl);
-
-    const ouvir = (e: Event) => abrir(String((e as CustomEvent).detail ?? ''));
-    window.addEventListener('qc:area', ouvir);
-    return () => window.removeEventListener('qc:area', ouvir);
+    const simulacao = lerDaSessao(CHAVE_SIMULACAO);
+    if (simulacao && (!achou || achou === 'Previdenciário')) {
+      setResumo(simulacao.slice(0, 1000));
+      setVeioDaSimulacao(true);
+    }
   }, [areasOpcoes, assuntos]);
+
+  const chegou = useRef(false);
+  useEffect(() => {
+    /* A primeira passada ainda tem o estado vazio do servidor: gravar aqui
+       apagaria o que o efeito de cima acabou de ler. */
+    if (!chegou.current) {
+      chegou.current = true;
+      return;
+    }
+    escolhas.current = { passo, area, assunto, modalidade, dia, hora, cienteValor };
+    try {
+      if (confirmado) {
+        sessionStorage.removeItem(CHAVE_ESCOLHAS);
+        sessionStorage.removeItem(CHAVE_SIMULACAO);
+      } else {
+        sessionStorage.setItem(CHAVE_ESCOLHAS, JSON.stringify(escolhas.current));
+      }
+    } catch {
+      /* sem armazenamento, trocar de aba recomeça o formulário */
+    }
+  }, [passo, area, assunto, modalidade, dia, hora, cienteValor, confirmado]);
 
   const validarNome = () => {
     const r = esquemaNome.safeParse(nome);
@@ -293,9 +435,9 @@ export default function Agendamento({
     opcoes: string[],
     valor: string | null,
     aoEscolher: (o: string) => void,
-    colunas: string
+    emPares = false
   ) => (
-    <div className={`mt-8 grid gap-3 ${colunas}`}>
+    <div className={`mt-6 grid gap-2.5 sm:gap-3 ${emPares ? 'grid-cols-2' : 'sm:grid-cols-3'}`}>
       {opcoes.map((o, i) => (
         <button
           key={o}
@@ -304,17 +446,21 @@ export default function Agendamento({
           onClick={() => aoEscolher(o)}
           /* com número ímpar de opções, a última ocupa a linha inteira em vez
              de deixar um buraco ao lado */
-          className={`group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-left text-[0.95rem] transition-all duration-300 ${
-            colunas.includes('cols-2') && opcoes.length % 2 === 1 && i === opcoes.length - 1
-              ? 'sm:col-span-2'
-              : ''
+          className={`group flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left text-[0.95rem] leading-snug transition-colors duration-300 sm:px-5 sm:py-4 ${
+            emPares && opcoes.length % 2 === 1 && i === opcoes.length - 1 ? 'col-span-2' : ''
           } ${
             valor === o
               ? 'border-gold bg-gold/10 text-gold'
               : 'border-bone/15 bg-white/[0.03] text-bone hover:border-gold/50 hover:bg-white/[0.06]'
           }`}
         >
-          <span className="flex min-w-0 items-center gap-3.5">
+          {/* Em pares no celular: ícone em cima, nome embaixo. Lado a lado sobrava
+              meia linha para "Consultoria jurídica". */}
+          <span
+            className={`flex min-w-0 gap-2.5 ${
+              emPares ? 'flex-col items-start sm:flex-row sm:items-center sm:gap-3.5' : 'items-center'
+            }`}
+          >
             {icones?.[o] && (
               <span
                 aria-hidden="true"
@@ -339,7 +485,9 @@ export default function Agendamento({
           </span>
           <span
             aria-hidden="true"
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+            className={`h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
+              emPares ? 'hidden sm:flex lg:hidden xl:flex' : 'flex'
+            } ${
               valor === o
                 ? 'border-gold bg-gold text-ink'
                 : 'border-bone/25 text-transparent group-hover:border-gold/60'
@@ -371,6 +519,12 @@ export default function Agendamento({
     passo > 3 ? `${honorarios.valor} · ciente` : null,
   ].filter(Boolean) as string[];
 
+  /* A linha do resumo mostra sempre a escolha mais recente */
+  useLayoutEffect(() => {
+    const linha = resumoRef.current;
+    if (linha) linha.scrollLeft = linha.scrollWidth;
+  }, [chips.length]);
+
   const pergunta =
     passo === 0
       ? area
@@ -390,7 +544,7 @@ export default function Agendamento({
     <div className="cartao-escuro overflow-hidden rounded-3xl">
       {/* Quem vai atender */}
       {advogada && (
-        <div className="flex items-center gap-4 border-b border-bone/10 px-7 py-5 sm:px-9">
+        <div className="flex items-center gap-4 px-5 pb-4 pt-5 sm:px-9 sm:pt-6">
           {foto && (
             <img
               src={foto}
@@ -404,10 +558,8 @@ export default function Agendamento({
             />
           )}
           <div className="min-w-0">
-            <p className="text-[0.72rem] uppercase tracking-[0.14em] text-bone-muted">
-              Quem vai te atender
-            </p>
-            <p className="mt-1 font-display text-[1.15rem] leading-tight text-bone">
+            <p className="text-[0.82rem] leading-snug text-bone-muted">Quem vai te atender</p>
+            <p className="mt-0.5 font-display text-[1.2rem] leading-tight text-bone">
               {advogada}
             </p>
             {oab && <p className="text-[0.78rem] text-bone-muted">{oab}</p>}
@@ -540,96 +692,72 @@ export default function Agendamento({
         </div>
       )}
 
-      {/* Trilha de passos */}
+      {/* Progresso: cinco traços que se preenchem. Com os nomes em caixas lado a
+          lado, o quinto passo era cortado pela borda do cartão. */}
       {!confirmado && !foraDoAr && (
-      <div className="flex items-stretch border-b border-bone/10">
-        {rotulos.map((r, i) => {
-          const feito = i < passo;
-          const ativo = i === passo;
-          return (
-            <div
-              key={r}
-              className={`flex flex-1 items-center gap-2 px-3 py-4 sm:gap-3 sm:px-5 ${
-                i > 0 ? 'border-l border-bone/10' : ''
-              } ${ativo ? 'bg-white/[0.05]' : ''}`}
-            >
-              <span
-                aria-hidden="true"
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-semibold transition-colors duration-300 ${
-                  feito
-                    ? 'bg-gold text-ink'
-                    : ativo
-                      ? 'border border-gold text-gold'
-                      : 'border border-bone/25 text-bone-muted'
-                }`}
-              >
-                {feito ? (
-                  <svg width="11" height="11" viewBox="0 0 12 12">
-                    <path
-                      d="M2 6.2 4.8 9 10 3.4"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                ) : (
-                  i + 1
-                )}
-              </span>
-              <span
-                className={`rotulo-caps hidden truncate sm:block ${
-                  ativo ? 'text-bone' : 'text-bone-muted'
-                }`}
-              >
-                {r}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+        <div ref={progressoRef} className="border-b border-bone/10 px-5 pb-4 pt-1 sm:px-9">
+          <ol className="flex gap-1.5 sm:gap-2.5" aria-label="Passos do agendamento">
+            {rotulos.map((r, i) => (
+              <li key={r} className="min-w-0 flex-1" aria-current={i === passo ? 'step' : undefined}>
+                <span className="pa-barra" data-cheia={i <= passo}>
+                  <i />
+                </span>
+                <span
+                  className={`mt-2.5 hidden text-[0.82rem] transition-colors duration-500 sm:block lg:text-[0.76rem] xl:text-[0.82rem] ${
+                    i === passo ? 'font-medium text-bone' : 'text-bone-muted/90'
+                  }`}
+                >
+                  {r}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-[0.86rem] text-bone-muted sm:hidden" aria-hidden="true">
+            <span className="font-medium text-gold">Passo {passo + 1} de 5</span> · {rotulos[passo]}
+          </p>
+        </div>
       )}
 
-      <div className={`p-7 sm:p-9 ${confirmado || foraDoAr ? 'hidden' : ''}`}>
+      <div
+        ref={molduraRef}
+        className={`overflow-clip ${confirmado || foraDoAr ? 'hidden' : ''}`}
+      >
+      <div ref={conteudoRef} className="px-5 pb-6 pt-6 sm:p-9">
         {chips.length > 0 && (
-          <div className="mb-7 flex flex-wrap gap-2">
+          <div ref={resumoRef} className="pa-resumo">
             {chips.map((c) => (
-              <span
-                key={c}
-                className="rounded-full border border-gold/30 bg-gold/[0.08] px-3.5 py-1.5 text-xs text-gold"
-              >
+              <span key={c} className="pa-chip">
                 {c}
               </span>
             ))}
           </div>
         )}
 
-        <h3
-          ref={tituloRef}
-          tabIndex={-1}
-          className="font-display text-[1.65rem] leading-snug text-bone outline-none"
-        >
-          {pergunta}
-        </h3>
+        <div key={cena} className="pa-passo" data-sentido={rumo.sentido}>
+          <h3
+            ref={tituloRef}
+            tabIndex={-1}
+            className="text-balance font-display text-[1.5rem] leading-snug text-bone outline-none sm:text-[1.7rem]"
+          >
+            {pergunta}
+          </h3>
 
-        {passo === 0 && !area && (
-          <p className="medida-curta mt-3 text-[0.95rem] text-bone-muted">{intro}</p>
-        )}
-        {passo === 0 && area && listaAssuntos.length > 0 && (
-          <p className="medida-curta mt-3 text-[0.95rem] text-bone-muted">
-            Escolha o tema mais próximo do seu caso. Assim a advogada já chega na
-            conversa sabendo do que se trata.
-          </p>
-        )}
+          {passo === 0 && !area && intro && (
+            <p className="medida-curta mt-3 text-[0.95rem] text-bone-muted">{intro}</p>
+          )}
+          {passo === 0 && area && listaAssuntos.length > 0 && (
+            <p className="medida-curta mt-2.5 text-[0.95rem] leading-relaxed text-bone-muted">
+              Escolha o tema mais próximo do seu caso. Assim a advogada já chega na
+              conversa sabendo do que se trata.
+            </p>
+          )}
 
-        <div key={`${passo}-${area ?? ''}-${cienteValor}`} className="pa-passo">
           {passo === 0 &&
             !area &&
-            escolha(areasOpcoes, area, escolherArea, 'sm:grid-cols-2')}
+            escolha(areasOpcoes, area, escolherArea, true)}
 
           {passo === 0 && area && listaAssuntos.length > 0 && (
-            <div className="mt-8 flex flex-col gap-2.5">
+            <div className="mt-6 flex flex-col gap-2.5">
               {listaAssuntos.map((t) => (
                 <button
                   key={t}
@@ -639,7 +767,7 @@ export default function Agendamento({
                     setAssunto(t);
                     setPasso(1);
                   }}
-                  className={`group flex cursor-pointer items-center gap-3.5 rounded-xl border px-5 py-3.5 text-left text-[0.94rem] transition-all duration-300 ${
+                  className={`group flex cursor-pointer items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left text-[0.95rem] leading-snug transition-colors duration-300 sm:px-5 ${
                     assunto === t
                       ? 'border-gold bg-gold/10 text-gold'
                       : 'border-bone/15 bg-white/[0.03] text-bone hover:border-gold/50 hover:bg-white/[0.06]'
@@ -651,7 +779,7 @@ export default function Agendamento({
                   />
                   <span className="flex-1">{t}</span>
                   <span
-                    className="text-gold/0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-gold"
+                    className="text-gold/60 transition duration-300 group-hover:translate-x-0.5 group-hover:text-gold"
                     aria-hidden="true"
                   >
                     →
@@ -668,13 +796,12 @@ export default function Agendamento({
               (o) => {
                 setModalidade(o);
                 setPasso(2);
-              },
-              'sm:grid-cols-3'
+              }
             )}
 
           {/* Passo 3: dia e horário */}
           {passo === 2 && (
-            <div className="mt-8">
+            <div className="mt-6">
               {carregando && (
                 <p className="text-[0.95rem] text-bone-muted">Carregando os horários…</p>
               )}
@@ -690,7 +817,7 @@ export default function Agendamento({
 
               {!carregando && dias.length > 0 && (
                 <>
-                  <div className="sem-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-2">
+                  <div className="sem-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-2 sm:-mx-9 sm:px-9">
                     {dias.map((d) => {
                       const ativo = dia === d.iso;
                       return (
@@ -702,7 +829,7 @@ export default function Agendamento({
                             setDia(d.iso);
                             setHora(null);
                           }}
-                          className={`flex w-[4.6rem] shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-2xl border px-2 py-3.5 transition-all duration-300 ${
+                          className={`flex w-[4.6rem] shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-2xl border px-2 py-3.5 transition-colors duration-300 ${
                             ativo
                               ? 'border-gold bg-gold/10 text-gold'
                               : 'border-bone/15 bg-white/[0.03] text-bone hover:border-gold/50'
@@ -731,7 +858,7 @@ export default function Agendamento({
                               setHora(h);
                               setPasso(3);
                             }}
-                            className={`cursor-pointer rounded-xl border px-3 py-3 text-[0.95rem] transition-all duration-300 ${
+                            className={`min-h-12 cursor-pointer rounded-xl border px-3 py-2.5 text-[0.97rem] transition-colors duration-300 ${
                               hora === h
                                 ? 'border-gold bg-gold/10 text-gold'
                                 : 'border-bone/15 bg-white/[0.03] text-bone hover:border-gold/50 hover:bg-white/[0.06]'
@@ -756,11 +883,11 @@ export default function Agendamento({
 
           {/* Passo 4: valor da consulta */}
           {passo === 3 && cienteValor !== false && (
-            <div className="mt-8">
-              <p className="medida-curta text-[0.95rem] text-bone-muted">
+            <div className="mt-3">
+              <p className="medida-curta text-[0.97rem] leading-relaxed text-bone-muted">
                 {honorarios.texto}
               </p>
-              <div className="mt-7 flex flex-col gap-2.5">
+              <div className="mt-6 flex flex-col gap-2.5">
                 {[
                   { rotulo: honorarios.opcaoSim, sim: true },
                   { rotulo: honorarios.opcaoNao, sim: false },
@@ -773,7 +900,7 @@ export default function Agendamento({
                       setCienteValor(o.sim);
                       if (o.sim) setPasso(4);
                     }}
-                    className={`group flex cursor-pointer items-start gap-3.5 rounded-2xl border px-5 py-4 text-left text-[0.95rem] transition-all duration-300 ${
+                    className={`group flex cursor-pointer items-start gap-3.5 rounded-2xl border px-4 py-4 text-left text-[0.97rem] leading-snug transition-colors duration-300 sm:px-5 ${
                       cienteValor === o.sim
                         ? 'border-gold bg-gold/10 text-gold'
                         : 'border-bone/15 bg-white/[0.03] text-bone hover:border-gold/50 hover:bg-white/[0.06]'
@@ -781,15 +908,15 @@ export default function Agendamento({
                   >
                     <span
                       aria-hidden="true"
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
                         cienteValor === o.sim
                           ? 'border-gold'
                           : 'border-bone/30 group-hover:border-gold/60'
                       }`}
                     >
                       <span
-                        className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
-                          cienteValor === o.sim ? 'bg-gold' : 'bg-transparent'
+                        className={`h-2.5 w-2.5 rounded-full bg-gold transition-transform duration-300 ${
+                          cienteValor === o.sim ? 'scale-100' : 'scale-0'
                         }`}
                       />
                     </span>
@@ -802,7 +929,7 @@ export default function Agendamento({
 
           {/* Passo 4: quem não quer a consulta particular */}
           {passo === 3 && cienteValor === false && (
-            <div className="mt-8 rounded-2xl border border-bone/15 bg-white/[0.03] p-6">
+            <div className="mt-5 rounded-2xl border border-bone/15 bg-white/[0.03] p-5 sm:p-6">
               <p className="medida-curta text-[0.95rem] leading-relaxed text-bone-muted">
                 {honorarios.recusaTexto}
               </p>
@@ -813,7 +940,7 @@ export default function Agendamento({
                     href={l.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-full border border-gold/35 px-4 py-2 text-[0.85rem] text-gold transition-colors hover:bg-gold/10"
+                    className="flex min-h-11 items-center rounded-full border border-gold/35 px-4 text-[0.88rem] text-gold transition-colors hover:bg-gold/10"
                   >
                     {l.rotulo}&nbsp;↗
                   </a>
@@ -825,7 +952,7 @@ export default function Agendamento({
                   setCienteValor(true);
                   setPasso(4);
                 }}
-                className="rotulo-caps mt-6 cursor-pointer text-bone-muted underline underline-offset-4 transition-colors hover:text-bone"
+                className="mt-4 min-h-11 cursor-pointer text-left text-[0.95rem] text-bone-muted underline underline-offset-4 transition-colors hover:text-bone"
               >
                 Quero seguir com a consulta particular
               </button>
@@ -834,9 +961,9 @@ export default function Agendamento({
 
           {/* Passo 5: dados */}
           {passo === 4 && (
-            <div className="mt-8 flex flex-col gap-7">
+            <div className="mt-6 flex flex-col gap-5">
               <div>
-                <label htmlFor="ag-nome" className="rotulo-caps text-bone-muted">
+                <label htmlFor="ag-nome" className="text-[0.92rem] text-bone-muted">
                   Seu nome <span className="text-gold" aria-hidden="true">*</span>
                 </label>
                 <input
@@ -863,7 +990,7 @@ export default function Agendamento({
               </div>
 
               <div>
-                <label htmlFor="ag-contato" className="rotulo-caps text-bone-muted">
+                <label htmlFor="ag-contato" className="text-[0.92rem] text-bone-muted">
                   Telefone ou e-mail{' '}
                   <span className="text-gold" aria-hidden="true">*</span>
                 </label>
@@ -896,14 +1023,18 @@ export default function Agendamento({
               </div>
 
               <div>
-                <label htmlFor="ag-resumo" className="rotulo-caps text-bone-muted">
-                  Resumo do caso{' '}
-                  <span className="normal-case tracking-normal">(opcional)</span>
+                <label htmlFor="ag-resumo" className="text-[0.92rem] text-bone-muted">
+                  Resumo do caso <span className="text-bone-muted/90">(opcional)</span>
                 </label>
+                {veioDaSimulacao && resumo && (
+                  <p className="mt-1 text-xs text-gold">
+                    Trouxemos o resumo da sua simulação. Pode mudar ou apagar.
+                  </p>
+                )}
                 <textarea
                   id="ag-resumo"
                   maxLength={1000}
-                  rows={3}
+                  rows={veioDaSimulacao ? 5 : 3}
                   placeholder="Conte em poucas linhas o que está acontecendo"
                   value={resumo}
                   onChange={(e) => setResumo(e.target.value)}
@@ -969,7 +1100,7 @@ export default function Agendamento({
           <button
             type="button"
             onClick={voltar}
-            className="rotulo-caps mt-8 flex cursor-pointer items-center gap-2 text-bone-muted transition-colors hover:text-bone"
+            className="-ml-1 mt-4 flex min-h-11 cursor-pointer items-center gap-2 px-1 text-[0.95rem] text-bone-muted transition-colors hover:text-bone"
           >
             <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
               <path
@@ -984,6 +1115,7 @@ export default function Agendamento({
             Voltar
           </button>
         )}
+      </div>
       </div>
 
       {/* Sinais de confiança */}
@@ -1000,7 +1132,7 @@ export default function Agendamento({
             i: 'M8 3v3m8-3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5V19A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6Zm3.8 8.4 2 2 4-4',
           },
         ].map((s) => (
-          <div key={s.t} className="bg-ink px-6 py-5">
+          <div key={s.t} className="bg-ink px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex items-start gap-3">
               <svg
                 width="17"

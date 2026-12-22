@@ -1,0 +1,16 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { contato, seoPaginas } from '@/content/data';
+import CapaPagina from '@/components/capa/CapaPagina.astro';
+import Contato from '@/components/sections/Contato.astro';
+import Faq from '@/components/sections/Faq.astro';
+---
+
+<SiteLayout aba="contato" {...seoPaginas.contato} caminho="/contato/">
+  <CapaPagina slot="capa" eyebrow="Contato" texto={contato.texto}>
+    Vamos conversar sobre o <span class="texto-ouro-claro">seu caso</span>?
+  </CapaPagina>
+
+  <Contato />
+  <Faq />
+</SiteLayout>

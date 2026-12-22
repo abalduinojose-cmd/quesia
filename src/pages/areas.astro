@@ -1,0 +1,16 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { seoPaginas } from '@/content/data';
+import CapaPagina from '@/components/capa/CapaPagina.astro';
+import Areas from '@/components/sections/Areas.astro';
+import ServicosExtras from '@/components/sections/ServicosExtras.astro';
+---
+
+<SiteLayout aba="areas" {...seoPaginas.areas} caminho="/areas/">
+  <CapaPagina slot="capa" eyebrow="Áreas de atuação">
+    O direito do <span class="texto-ouro-claro">sustento</span>, do lar e da herança
+  </CapaPagina>
+
+  <Areas />
+  <ServicosExtras />
+</SiteLayout>

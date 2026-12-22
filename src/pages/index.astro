@@ -1,26 +1,25 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro';
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { enderecosAntigos } from '@/content/data';
 import { withBase } from '@/lib/paths';
-import Navbar from '@/components/nav/Navbar.astro';
 import Hero from '@/components/capa/Hero.astro';
 import Faixa from '@/components/sections/Faixa.astro';
-import Sobre from '@/components/sections/Sobre.astro';
-import ChamadaAgendar from '@/components/sections/ChamadaAgendar.astro';
-import PreAgendamentoSecao from '@/components/sections/PreAgendamentoSecao.astro';
-import Areas from '@/components/sections/Areas.astro';
-import ComoFunciona from '@/components/sections/ComoFunciona.astro';
-import Formacao from '@/components/sections/Formacao.astro';
+import Pasta from '@/components/sections/Pasta.astro';
+import PreviaCalculo from '@/components/calculo/PreviaCalculo.astro';
+import SobreResumo from '@/components/sections/SobreResumo.astro';
 import Avaliacoes from '@/components/sections/Avaliacoes.astro';
-import Instagram from '@/components/sections/Instagram.astro';
-import Faq from '@/components/sections/Faq.astro';
-import ServicosExtras from '@/components/sections/ServicosExtras.astro';
-import Contato from '@/components/sections/Contato.astro';
-import Rodape from '@/components/sections/Rodape.astro';
-import Fab from '@/components/ui/Fab.astro';
+
+const antigos = Object.fromEntries(
+  Object.entries(enderecosAntigos).map(([de, para]) => [de, withBase(para)])
+);
 ---
 
-<BaseLayout>
+<SiteLayout aba="inicio">
   <Fragment slot="head">
+    {/* Links de quando o site era uma página só caem na aba certa */}
+    <script is:inline define:vars={{ antigos }}>
+      if (antigos[location.hash]) location.replace(antigos[location.hash]);
+    </script>
     <link
       rel="preload"
       as="image"
@@ -32,30 +31,17 @@ import Fab from '@/components/ui/Fab.astro';
     <link
       rel="preload"
       as="image"
-      href={withBase('/hero/poster.jpg')}
+      href={withBase('/hero/poster.webp')}
       media="(max-width: 767px)"
       fetchpriority="high"
     />
   </Fragment>
 
-  <Navbar />
-  <Hero />
+  <Hero slot="capa" />
 
-  <main id="conteudo">
-    <Faixa />
-    <Sobre />
-    <ChamadaAgendar />
-    <PreAgendamentoSecao />
-    <Areas />
-    <ComoFunciona />
-    <Formacao />
-    <Avaliacoes />
-    <Instagram />
-    <Faq />
-    <ServicosExtras />
-    <Contato />
-  </main>
-
-  <Rodape />
-  <Fab />
-</BaseLayout>
+  <Faixa />
+  <Pasta />
+  <PreviaCalculo />
+  <SobreResumo />
+  <Avaliacoes />
+</SiteLayout>

@@ -16,7 +16,7 @@ export interface Grade {
   ocupados: string[];
   /** dias avulsos abertos fora da grade fixa: { "AAAA-MM-DD": ["10:00"] } */
   extras?: Record<string, string[]>;
-  /** quem reservou cada horário (preenchido pela equipe no painel) */
+  /** Quem reservou cada horário. Só existe sem banco, no navegador da equipe */
   reservas?: Reserva[];
 }
 

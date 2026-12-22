@@ -89,7 +89,7 @@ const urlGrade = withBase('/grade.json');
         <span
           class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-gold/30 bg-gold/[0.08]"
         >
-          <img src={withBase('/logos/qc-mark.png')} alt="" width="24" height="27" class="h-6 w-auto" />
+          <img src={withBase('/logos/qc-mark-menu.png')} alt="" width="24" height="27" class="h-6 w-auto" />
         </span>
         <div class="min-w-0">
           <p class="font-display text-[1.15rem] leading-tight">Agenda</p>
@@ -425,12 +425,8 @@ const urlGrade = withBase('/grade.json');
         <h3 class="bloco-titulo mt-2 text-[1.15rem]">Testar com atendimentos de exemplo</h3>
         <p class="mt-2 text-[0.85rem] text-ink-muted">
           Preenche a agenda com nomes fictícios para você clicar à vontade e ver como
-          fica na prática.
-          {
-            temSupabase
-              ? ' Atenção: eles ocupam horários de verdade, então esses horários somem do site enquanto estiverem aqui. Toque em Limpar exemplos quando terminar.'
-              : ' Nada disso vai para o site: some quando você limpar.'
-          }
+          fica na prática. Nada disso vai para o site nem para o banco: some quando
+          você limpar ou fechar o painel.
         </p>
         <div class="mt-4 flex flex-wrap gap-2.5">
           <button id="btn-exemplos" type="button" class="btn-clean text-[0.88rem]">
@@ -586,7 +582,7 @@ const urlGrade = withBase('/grade.json');
         class="rotulo-caps rounded-full border border-ink/20 px-5 py-2.5 text-ink-muted transition-colors hover:border-[#B4462F] hover:text-[#B4462F]">
         Liberar horário
       </button>
-      <button value="cancelar" class="rotulo-caps ml-auto rounded-full px-4 py-2.5 text-ink-muted">Fechar</button>
+      <button value="cancelar" formnovalidate class="rotulo-caps ml-auto rounded-full px-4 py-2.5 text-ink-muted">Fechar</button>
     </div>
   </form>
 </dialog>
@@ -645,6 +641,9 @@ const urlGrade = withBase('/grade.json');
     salvarGradeRemota,
     listarAgendamentos,
     mudarSituacao,
+    fichaDoAgendamento,
+    salvarFicha,
+    recolherReservas,
   } from '@/lib/supabase';
 
   /* Contra clickjacking. O CSP por <meta> não aceita frame-ancestors, e o
@@ -681,6 +680,8 @@ const urlGrade = withBase('/grade.json');
   let horariosNovoDia = [];
   let buscaCadastro = '';
   let pedidos = [];
+  /* Atendimentos de exemplo: vivem só nesta tela, não vão para o banco nem para o site */
+  let exemplos = [];
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const doIso = (s) => { const [a,m,d] = s.split('-').map(Number); return new Date(a, m-1, d); };
@@ -692,7 +693,24 @@ const urlGrade = withBase('/grade.json');
     const avulsos = (grade.extras && grade.extras[chave]) || [];
     return [...new Set([...fixos, ...avulsos])].sort();
   }
-  const reservaDe = (id) => (grade.reservas || []).find((r) => r.id === id);
+
+  /* Quem está em cada horário. Com banco, a ficha sai da tabela de agendamentos,
+     que pede login; a agenda guarda só os horários. */
+  function fichas() {
+    const marcadas = temSupabase
+      ? pedidos.filter((p) => p.situacao === 'confirmado').map(fichaDoAgendamento)
+      : grade.reservas || [];
+    return [...marcadas, ...exemplos];
+  }
+  const reservaDe = (id) => fichas().find((r) => r.id === id);
+  const tomado = (id) => grade.ocupados.includes(id) || Boolean(reservaDe(id));
+
+  /** Sem banco, a ficha fica guardada na própria grade, neste navegador. */
+  function porNaGrade(id, ficha) {
+    if (temSupabase) return;
+    grade.reservas = (grade.reservas || []).filter((r) => r.id !== id);
+    if (ficha) grade.reservas.push({ id, ...ficha, criadoEm: new Date().toISOString() });
+  }
 
   /** Só vira link de WhatsApp se o contato tiver cara de telefone brasileiro. */
   function linkWhats(contato) {
@@ -713,7 +731,7 @@ const urlGrade = withBase('/grade.json');
 
   /** livre · marcado (tem cliente) · fechado (ocupado sem nome) */
   function statusDo(id) {
-    if (!grade.ocupados.includes(id)) return 'livre';
+    if (!tomado(id)) return 'livre';
     const r = reservaDe(id);
     return r && r.nome ? 'marcado' : 'fechado';
   }
@@ -871,7 +889,17 @@ const urlGrade = withBase('/grade.json');
       }
       pedidos = normalizarPedidos(lerPedidosLocais());
     }
-    const corrigiu = sanear();
+    let corrigiu = sanear();
+    /* Fichas guardadas por uma versão antiga do painel */
+    if (temSupabase && grade.reservas.length) {
+      const deExemplo = grade.reservas.filter((r) => r.exemplo).map((r) => r.id);
+      if (await recolherReservas(grade.reservas.filter((r) => !r.exemplo))) {
+        grade.reservas = [];
+        grade.ocupados = grade.ocupados.filter((x) => !deExemplo.includes(x));
+        pedidos = normalizarPedidos(await listarAgendamentos());
+        corrigiu = true;
+      }
+    }
     if (!inicioSemana) {
       const h = hojeZero();
       inicioSemana = new Date(h);
@@ -960,7 +988,7 @@ const urlGrade = withBase('/grade.json');
     const hsHoje = bloqueadoHoje ? [] : horariosDoDia(chaveHoje, hoje.getDay());
     const marcadosHoje = hsHoje
       .map((h) => ({ h, id: `${chaveHoje}T${h}`, r: reservaDe(`${chaveHoje}T${h}`) }))
-      .filter((x) => grade.ocupados.includes(x.id));
+      .filter((x) => tomado(x.id));
 
     cxHoje.innerHTML = `
       <div class="flex flex-wrap items-start justify-between gap-3">
@@ -1180,10 +1208,10 @@ const urlGrade = withBase('/grade.json');
 
     /* ----------------------------------------------------------- Cadastros */
     const lista = document.getElementById('lista-cadastros');
-    const futuras = (grade.reservas || []).filter((r) => r.id.slice(0,10) >= chaveHoje).sort((a,b) => a.id.localeCompare(b.id));
+    const futuras = fichas().filter((r) => r.id.slice(0,10) >= chaveHoje).sort((a,b) => a.id.localeCompare(b.id));
     const alvo = semAcento(buscaCadastro);
     const reservas = alvo
-      ? futuras.filter((r) => semAcento(`${r.nome} ${r.contato} ${r.observacao}`).includes(alvo))
+      ? futuras.filter((r) => semAcento(`${r.nome} ${r.contato} ${r.tema || ''} ${r.observacao}`).includes(alvo))
       : futuras;
 
     document.getElementById('conta-cadastros').textContent =
@@ -1196,8 +1224,8 @@ const urlGrade = withBase('/grade.json');
         : `<div class="bloco p-6">
         <p class="text-ink-muted">Nenhum cadastro ainda.</p>
         <p class="mt-2 text-[0.85rem] text-ink-muted">
-          Quando alguém agendar pelo site, a mensagem chega no WhatsApp. Registre a
-          pessoa aqui tocando no horário dela, na agenda, para manter a ficha completa.
+          Quem agenda pelo site aparece aqui em cima, para você confirmar. Para marcar
+          quem ligou ou veio ao escritório, toque no horário dele, na agenda.
         </p></div>`;
     }
     reservas.forEach((r) => {
@@ -1214,7 +1242,7 @@ const urlGrade = withBase('/grade.json');
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="font-display text-[1.2rem] leading-tight">${esc(r.nome) || 'Sem nome'}</p>
+              <p class="font-display text-[1.2rem] leading-tight">${esc(r.nome) || 'Horário fechado'}</p>
               <p class="mt-1 flex items-center gap-1.5 text-[0.82rem] text-ink-muted">
                 <span class="ponto bg-[#3E9A5F]"></span>${horaR}
               </p>
@@ -1229,6 +1257,7 @@ const urlGrade = withBase('/grade.json');
             </div>
           </div>
           ${r.contato ? `<p class="mt-2.5 text-[0.88rem]">${esc(r.contato)}</p>` : ''}
+          ${r.tema ? `<p class="mt-1 text-[0.86rem] text-ink-muted">${esc(r.tema)}</p>` : ''}
           ${r.observacao ? `<p class="mt-1 text-[0.86rem] text-ink-muted">${esc(r.observacao)}</p>` : ''}
         </div>`;
       card.querySelector('[data-editar]').addEventListener('click', () => { diaSelecionado = dataR; abrirDialogoReserva(r.id, horaR); });
@@ -1370,11 +1399,12 @@ const urlGrade = withBase('/grade.json');
   function abrirDialogoReserva(id, hora) {
     slotEditando = id;
     const r = reservaDe(id) || {};
-    document.getElementById('reserva-quando').textContent = `${porExtenso(id.slice(0,10))} · ${hora}`;
+    document.getElementById('reserva-quando').textContent =
+      [porExtenso(id.slice(0,10)), hora, r.tema].filter(Boolean).join(' · ');
     document.getElementById('reserva-nome').value = r.nome || '';
     document.getElementById('reserva-contato').value = r.contato || '';
     document.getElementById('reserva-obs').value = r.observacao || '';
-    document.getElementById('reserva-liberar').style.display = grade.ocupados.includes(id) ? '' : 'none';
+    document.getElementById('reserva-liberar').style.display = tomado(id) ? '' : 'none';
     pintarWhatsFicha(r.contato);
     dlgReserva.showModal();
   }
@@ -1391,26 +1421,68 @@ const urlGrade = withBase('/grade.json');
     pintarWhatsFicha(e.target.value);
   });
 
-  document.getElementById('reserva-salvar').addEventListener('click', () => {
-    if (!slotEditando) { dlgReserva.close(); return; }
-    const nome = document.getElementById('reserva-nome').value.trim();
-    const contato = document.getElementById('reserva-contato').value.trim();
-    const obs = document.getElementById('reserva-obs').value.trim();
-    grade.reservas = (grade.reservas || []).filter((r) => r.id !== slotEditando);
-    if (nome || contato || obs) {
-      grade.reservas.push({ id: slotEditando, nome, contato, observacao: obs, criadoEm: new Date().toISOString() });
+  /** Aviso no próprio campo: o recado do rodapé fica atrás da janela aberta. */
+  function recusar(campo, texto) {
+    campo.setCustomValidity(texto);
+    campo.reportValidity();
+    campo.addEventListener('input', () => campo.setCustomValidity(''), { once: true });
+  }
+
+  let salvandoFicha = false;
+  document.getElementById('reserva-salvar').addEventListener('click', async () => {
+    const id = slotEditando;
+    if (!id) { dlgReserva.close(); return; }
+    if (salvandoFicha) return;
+    const cNome = document.getElementById('reserva-nome');
+    const cContato = document.getElementById('reserva-contato');
+    const nome = cNome.value.trim();
+    const contato = cContato.value.trim();
+    const observacao = document.getElementById('reserva-obs').value.trim();
+    const vazia = !nome && !contato && !observacao;
+    const atual = reservaDe(id);
+
+    if (atual?.exemplo) {
+      Object.assign(atual, { nome, contato, observacao });
+      dlgReserva.close();
+      desenhar();
+      return;
     }
-    if (!grade.ocupados.includes(slotEditando)) grade.ocupados.push(slotEditando);
+    if (temSupabase) {
+      if (nome.length === 1) { recusar(cNome, 'Escreva o nome completo.'); return; }
+      if (contato && contato.length < 8) { recusar(cContato, 'O contato parece incompleto. Confira.'); return; }
+      if (pedidos.some((p) => p.situacao === 'pendente' && `${p.data}T${p.hora}` === id)) {
+        recusar(cNome, 'Já há um pedido do site neste horário. Confirme ou cancele em Cadastros.');
+        return;
+      }
+      salvandoFicha = true;
+      let erro = null;
+      if (!vazia) erro = await salvarFicha({ id, pedido: atual?.pedido, nome, contato, observacao });
+      else if (atual?.pedido) erro = await mudarSituacao(atual.pedido, 'cancelado');
+      if (!erro && (!vazia || atual)) pedidos = normalizarPedidos(await listarAgendamentos());
+      salvandoFicha = false;
+      if (erro) { recusar(cNome, 'Não consegui salvar: ' + erro); return; }
+    }
+    porNaGrade(id, vazia ? null : { nome, contato, observacao });
+    if (!grade.ocupados.includes(id)) grade.ocupados.push(id);
     dlgReserva.close();
     salvar();
     avisar(nome ? `Atendimento de ${nome} marcado` : 'Horário fechado');
   });
 
-  document.getElementById('reserva-liberar').addEventListener('click', () => {
-    if (!slotEditando) { dlgReserva.close(); return; }
-    grade.ocupados = grade.ocupados.filter((x) => x !== slotEditando);
-    grade.reservas = (grade.reservas || []).filter((r) => r.id !== slotEditando);
+  document.getElementById('reserva-liberar').addEventListener('click', async () => {
+    const id = slotEditando;
+    if (!id) { dlgReserva.close(); return; }
+    const atual = reservaDe(id);
     dlgReserva.close();
+    if (atual?.exemplo) {
+      exemplos = exemplos.filter((r) => r.id !== id);
+      desenhar();
+      return;
+    }
+    /* Sem cancelar o agendamento, o site seguiria mostrando o horário como tomado */
+    if (atual?.pedido && !(await marcarPedido(atual.pedido, 'cancelado'))) return;
+    grade.ocupados = grade.ocupados.filter((x) => x !== id);
+    porNaGrade(id, null);
     salvar();
     avisar('Horário liberado');
   });
@@ -1447,6 +1519,7 @@ const urlGrade = withBase('/grade.json');
   function desenharPedidos(chaveHoje) {
     const visiveis = (pedidos || [])
       .filter((p) => p && p.data >= chaveHoje && p.situacao !== 'cancelado')
+      .filter((p) => !fichaDoAgendamento(p).doEscritorio)
       .sort((a, b) => `${a.data}${a.hora}`.localeCompare(`${b.data}${b.hora}`));
     const novos = visiveis.filter((p) => p.situacao === 'pendente');
 
@@ -1525,11 +1598,9 @@ const urlGrade = withBase('/grade.json');
       cartao.querySelector('[data-confirmar]')?.addEventListener('click', async () => {
         const id = `${p.data}T${p.hora}`;
         if (!(await marcarPedido(p.id, 'confirmado'))) return;
-        grade.reservas = (grade.reservas || []).filter((r) => r.id !== id);
-        grade.reservas.push({
-          id, nome: p.nome, contato: p.contato,
+        porNaGrade(id, {
+          nome: p.nome, contato: p.contato,
           observacao: [p.area, p.assunto, p.resumo].filter(Boolean).join(' · '),
-          criadoEm: new Date().toISOString(),
         });
         if (!grade.ocupados.includes(id)) grade.ocupados.push(id);
         salvar();
@@ -1540,7 +1611,7 @@ const urlGrade = withBase('/grade.json');
         const id = `${p.data}T${p.hora}`;
         if (!(await marcarPedido(p.id, 'cancelado'))) return;
         grade.ocupados = grade.ocupados.filter((x) => x !== id);
-        grade.reservas = (grade.reservas || []).filter((r) => r.id !== id);
+        porNaGrade(id, null);
         salvar();
         avisar('Pedido cancelado, horário liberado');
       });
@@ -1846,7 +1917,7 @@ const urlGrade = withBase('/grade.json');
       if (grade.bloqueios.includes(chave)) continue;
       for (const h of horariosDoDia(chave, d.getDay())) {
         const id = `${chave}T${h}`;
-        if (!grade.ocupados.includes(id)) vagas.push(id);
+        if (!tomado(id)) vagas.push(id);
         if (vagas.length >= EXEMPLOS.length) break;
       }
     }
@@ -1854,28 +1925,29 @@ const urlGrade = withBase('/grade.json');
       avisar('Abra horários na grade fixa primeiro');
       return;
     }
-    grade.reservas = grade.reservas || [];
-    vagas.forEach((id, i) => {
-      grade.ocupados.push(id);
-      grade.reservas.push({ ...EXEMPLOS[i], id, exemplo: true, criadoEm: new Date().toISOString() });
-    });
-    salvar();
+    exemplos = vagas.map((id, i) => ({ ...EXEMPLOS[i], id, exemplo: true }));
+    desenhar();
     trocarAba('calendario');
     avisar(`${vagas.length} atendimentos de exemplo criados`);
   });
 
   document.getElementById('btn-limpar-exemplos').addEventListener('click', () => {
-    const ids = (grade.reservas || []).filter((r) => r.exemplo).map((r) => r.id);
-    if (!ids.length) { avisar('Nenhum exemplo para limpar'); return; }
-    grade.reservas = grade.reservas.filter((r) => !r.exemplo);
-    grade.ocupados = grade.ocupados.filter((x) => !ids.includes(x));
-    salvar();
+    if (!exemplos.length) { avisar('Nenhum exemplo para limpar'); return; }
+    exemplos = [];
+    desenhar();
     avisar('Exemplos removidos');
   });
 
+  /** A agenda como é publicada: só horários. */
+  function semNomes() {
+    const publica = { ...grade };
+    delete publica.reservas;
+    return publica;
+  }
+
   /* Cópia de segurança */
-  function baixarJson(nome) {
-    const blob = new Blob([JSON.stringify(grade, null, 2)], { type: 'application/json' });
+  function baixarJson(nome, conteudo) {
+    const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = nome;
@@ -1884,13 +1956,14 @@ const urlGrade = withBase('/grade.json');
   }
 
   document.getElementById('btn-baixar-copia').addEventListener('click', () => {
-    baixarJson(`grade-${iso(new Date())}.json`);
+    /* A cópia fica com a equipe, então leva os nomes. A que é publicada, não. */
+    baixarJson(`grade-${iso(new Date())}.json`, { ...grade, reservas: fichas().filter((r) => !r.exemplo) });
     avisar('Cópia baixada');
   });
 
   document.getElementById('btn-copiar-json')?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(grade, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify(semNomes(), null, 2));
       avisar('Conteúdo copiado');
     } catch { avisar('O navegador não deixou copiar'); }
   });
@@ -1909,7 +1982,8 @@ const urlGrade = withBase('/grade.json');
       grade.bloqueios = (grade.bloqueios || []).filter(valido);
       grade.ocupados = (grade.ocupados || []).filter(valido);
       grade.extras = grade.extras || {};
-      grade.reservas = (grade.reservas || []).filter((r) => r && valido(r.id));
+      /* Com banco, as fichas são as da tabela: as do arquivo não entram na agenda */
+      grade.reservas = temSupabase ? [] : (grade.reservas || []).filter((r) => r && valido(r.id));
       salvar();
       avisar('Agenda carregada do arquivo');
     } catch {
@@ -1952,7 +2026,7 @@ const urlGrade = withBase('/grade.json');
     marcarSujo(false);
     desenhar();
 
-    baixarJson('grade.json');
+    baixarJson('grade.json', semNomes());
     avisar('grade.json baixado. Envie ao GitHub.');
   });
 </script>

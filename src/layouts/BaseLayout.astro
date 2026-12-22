@@ -13,6 +13,8 @@ interface Props {
   caminho?: string;
   /** Página de anúncio: fica fora do Google e fora do sitemap. */
   noindex?: boolean;
+  /** Páginas do site: começam no escuro e têm a barra de abas no pé do celular */
+  telaCheia?: boolean;
 }
 
 const {
@@ -20,20 +22,34 @@ const {
   descricao = seo.descricao,
   caminho = '/',
   noindex = false,
+  telaCheia = false,
 } = Astro.props;
 
 const siteUrl = Astro.site ?? new URL('https://abjpublicidade.github.io');
 const canonical = new URL(withBase(caminho), siteUrl).toString();
 const ogImage = new URL(withBase('/og.jpg'), siteUrl).toString();
 const logoAbs = new URL(withBase('/logos/qc-lockup.png'), siteUrl).toString();
-const jsonLd = JSON.stringify(jsonLdAttorney(canonical, logoAbs, ogImage));
+/* O escritório é um só: em qualquer aba o endereço dele é o da página inicial */
+const inicio = new URL(withBase('/'), siteUrl).toString();
+const jsonLd = JSON.stringify(jsonLdAttorney(inicio, logoAbs, ogImage));
 ---
 
 <!doctype html>
 <html lang="pt-BR">
   <head>
+    {/* Passagem animada de uma página para outra. Tem de vir aqui, e antes de tudo: o
+        navegador decide se anima antes de o arquivo de estilo chegar, e com a regra lá
+        dentro só quatro em cada dez trocas animavam. O desenho está no global.css. */}
+    <style is:inline>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content={`width=device-width, initial-scale=1${telaCheia ? ', viewport-fit=cover' : ''}`}
+    />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{titulo}</title>
     <meta name="description" content={descricao} />
@@ -41,7 +57,7 @@ const jsonLd = JSON.stringify(jsonLdAttorney(canonical, logoAbs, ogImage));
     <meta name="keywords" content={seo.palavrasChave.join(', ')} />
     <meta name="author" content={`${site.nome} ${site.sufixo}`} />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#FAF9F9" />
+    <meta name="theme-color" content={telaCheia ? '#242424' : '#FAF9F9'} />
 
     <!-- Quando alguém sai daqui por um link, o outro site recebe só o domínio,
          nunca a página. Importa porque há links de saída no rodapé e nas
@@ -94,97 +110,43 @@ const jsonLd = JSON.stringify(jsonLdAttorney(canonical, logoAbs, ogImage));
     <slot />
 
     <script>
-      import Lenis from 'lenis';
-      import 'lenis/dist/lenis.css';
+      import { iniciarRolagem } from '@/lib/rolagem';
+      import { iniciarDobras } from '@/lib/dobras';
 
-      const reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      iniciarRolagem();
+      iniciarDobras();
 
-      /* Reveals: adiciona .in quando o elemento entra na viewport. O observer
-         roda sempre; quem decide se há transição é o CSS. As classes .anima*
-         ficam paradas sob reduced-motion, e .anima-passo anima para todos,
-         mesma regra da mídia de fundo. */
-      const alvos = document.querySelectorAll(
-        '.anima, .anima-passo, .anima-fade, .anima-mask, .anima-wipe, .anima-color, .anima-draw'
-      );
-      const io = new IntersectionObserver(
-        (entradas) => {
-          for (const e of entradas) {
-            if (e.isIntersecting) {
+      /* Entradas dos blocos. Onde o navegador liga animação à rolagem, o CSS faz
+         tudo sozinho e nada disto roda. Nos demais, um observador marca .in
+         quando o bloco entra na tela. */
+      if (!CSS.supports('animation-timeline: view()')) {
+        let pendentes = Array.from(document.querySelectorAll('.anima'));
+        const io = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) {
+              if (!e.isIntersecting) continue;
               e.target.classList.add('in');
               io.unobserve(e.target);
             }
-          }
-        },
-        { rootMargin: '0px 0px -12% 0px', threshold: 0.05 }
-      );
-      alvos.forEach((el) => io.observe(el));
+          },
+          { rootMargin: '0px 0px -12% 0px', threshold: 0.05 }
+        );
+        pendentes.forEach((el) => io.observe(el));
 
-      /* Rede de segurança: em aba que o navegador não pinta, o observer não
-         dispara e o que depende de .in ficaria invisível para sempre. Esta
-         varredura usa a mesma borda do observer, some sozinha quando todos
-         já apareceram e custa quase nada enquanto isso. */
-      let pendentes = Array.from(alvos);
-      const varrer = () => {
-        const borda = window.innerHeight * 0.88;
-        pendentes = pendentes.filter((el) => {
-          if (el.classList.contains('in')) return false;
-          const r = el.getBoundingClientRect();
-          if (r.top < borda && r.bottom > 0) {
+        /* Rede de segurança: em aba que o navegador não pinta, ou em rolagem muito
+           rápida, o observador não dispara. O que já passou acende também. */
+        const varrer = () => {
+          const borda = window.innerHeight * 0.88;
+          pendentes = pendentes.filter((el) => {
+            if (el.classList.contains('in')) return false;
+            if (el.getBoundingClientRect().top >= borda) return true;
             el.classList.add('in');
             return false;
-          }
-          return true;
-        });
-        if (!pendentes.length) window.removeEventListener('scroll', varrer);
-      };
-      window.addEventListener('scroll', varrer, { passive: true });
-      window.setTimeout(varrer, 1200);
-
-      /* Contadores numéricos */
-      const contadores = document.querySelectorAll<HTMLElement>('[data-count-to]');
-      const animaContagem = (el: HTMLElement) => {
-        const fim = Number(el.dataset.countTo ?? '0');
-        if (reduz || !Number.isFinite(fim)) {
-          el.textContent = String(fim);
-          return;
-        }
-        const dur = 1400;
-        const t0 = performance.now();
-        const tick = (t: number) => {
-          const p = Math.min(1, (t - t0) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = String(Math.round(fim * eased));
-          if (p < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      };
-      const ioCont = new IntersectionObserver(
-        (entradas) => {
-          for (const e of entradas) {
-            if (e.isIntersecting) {
-              animaContagem(e.target as HTMLElement);
-              ioCont.unobserve(e.target);
-            }
-          }
-        },
-        { threshold: 0.4 }
-      );
-      contadores.forEach((el) => ioCont.observe(el));
-
-      /* Smooth scroll com Lenis + âncoras do sumário */
-      if (!reduz) {
-        const lenis = new Lenis({ autoRaf: true, duration: 1.05 });
-        document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => {
-          a.addEventListener('click', (ev) => {
-            const hash = a.getAttribute('href');
-            if (!hash || hash === '#') return;
-            const alvo = document.querySelector(hash);
-            if (!alvo) return;
-            ev.preventDefault();
-            lenis.scrollTo(alvo as HTMLElement, { offset: -78 });
-            history.pushState(null, '', hash);
           });
-        });
+          if (!pendentes.length) window.removeEventListener('scroll', varrer);
+        };
+        window.addEventListener('scroll', varrer, { passive: true });
+        window.setTimeout(varrer, 1200);
       }
     </script>
   </body>

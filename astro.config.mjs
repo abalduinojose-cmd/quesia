@@ -28,6 +28,9 @@ export default defineConfig({
   // A porta vem do ambiente (o harness pode atribuir outra); 5206 é só o padrão
   server: { port: Number(process.env.PORT) || 5206 },
   devToolbar: { enabled: false },
+  // Trocar de aba tem de ser imediato: a página vizinha já vem ao passar o mouse,
+  // e no celular as cinco da barra de baixo vêm assim que ela aparece.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [
     react(),
     sitemap({

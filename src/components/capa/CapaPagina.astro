@@ -1,0 +1,31 @@
+---
+/**
+ * Abertura das páginas internas: a mesma noite da capa principal, mais baixa,
+ * com o nome da aba e o título. A folha clara sobe por cima dela.
+ */
+interface Props {
+  eyebrow: string;
+  texto?: string;
+  /** Sem folha por cima: o conteúdo seguinte continua no escuro */
+  continua?: boolean;
+  classe?: string;
+}
+const { eyebrow, texto, continua = false, classe } = Astro.props;
+---
+
+<header id="topo" class:list={['capa-pagina', { 'capa-continua': continua }, classe]}>
+  <div class="brilho-agenda" aria-hidden="true"></div>
+  <div class="malha-agenda" aria-hidden="true"></div>
+  <div class="capa-miolo relative z-10 mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <div class="capa-frase">
+      <p class="rotulo-caps text-gold">{eyebrow}</p>
+      <h1 class="titulo-capa"><slot /></h1>
+    </div>
+    {(texto || Astro.slots.has('lado')) && (
+      <div class="capa-lado">
+        {texto && <p class="medida-curta leading-relaxed text-bone-muted">{texto}</p>}
+        <slot name="lado" />
+      </div>
+    )}
+  </div>
+</header>

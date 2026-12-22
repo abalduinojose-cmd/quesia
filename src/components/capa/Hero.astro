@@ -1,11 +1,18 @@
 ---
-import { hero, avaliacoes } from '@/content/data';
+import { avaliacoes, hero, paginas } from '@/content/data';
 import { withBase } from '@/lib/paths';
 ---
 
-<header id="topo" class="relative flex min-h-[100dvh] overflow-hidden bg-ink text-bone">
+<!-- svh, e não dvh: com dvh a capa muda de altura quando a barra do navegador do
+     celular some, e a página inteira dá um pulo no meio da rolagem. -->
+<header id="topo" class="hero relative flex min-h-svh overflow-clip bg-ink text-bone">
   <!-- Mídia de fundo · desktop: foto do ensaio -->
-  <picture class="absolute inset-0 hidden md:block" aria-hidden="true">
+  <picture class="hero-midia absolute inset-0 hidden md:block" aria-hidden="true">
+    <!-- No celular a capa é o vídeo: um ponto vazio evita baixar a foto à toa -->
+    <source
+      media="(max-width: 767px)"
+      srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    />
     <source
       type="image/avif"
       srcset={`${withBase('/hero/hero-1280.avif')} 1280w, ${withBase('/hero/hero-1920.avif')} 1920w, ${withBase('/hero/hero-2560.avif')} 2560w`}
@@ -18,12 +25,12 @@ import { withBase } from '@/lib/paths';
       alt=""
       fetchpriority="high"
       decoding="async"
-      class="drift h-full w-full object-cover object-[60%_18%]"
+      class="h-full w-full object-cover object-[50%_18%] lg:object-[60%_18%]"
     />
   </picture>
 
-  <!-- Mídia de fundo · mobile: vídeo 9:16 (roda SEMPRE; pausa no botão) -->
-  <div class="absolute inset-0 md:hidden" aria-hidden="true">
+  <!-- Mídia de fundo · mobile: vídeo 9:16, roda sempre -->
+  <div class="hero-midia absolute inset-0 md:hidden" aria-hidden="true">
     <video
       id="video-hero"
       class="h-full w-full object-cover"
@@ -32,18 +39,24 @@ import { withBase } from '@/lib/paths';
       loop
       playsinline
       preload="metadata"
-      poster={withBase('/hero/poster.jpg')}
+      poster={withBase('/hero/poster.webp')}
     >
-      <source src={withBase('/hero/quesia-loop.mp4')} type="video/mp4" />
+      <source
+        src={withBase('/hero/quesia-loop.mp4')}
+        type="video/mp4"
+        media="(max-width: 767px)"
+      />
     </video>
   </div>
 
   <div class="veu-hero-desktop absolute inset-0 hidden md:block" aria-hidden="true"></div>
   <div class="veu-hero-mobile absolute inset-0 md:hidden" aria-hidden="true"></div>
+  <!-- O pé da foto escurece até a cor da faixa seguinte: sem emenda entre as duas -->
+  <div class="hero-funde" aria-hidden="true"></div>
 
   <!-- Conteúdo -->
   <div
-    class="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col justify-end px-5 pb-16 pt-32 sm:px-8 md:justify-center md:pb-24 lg:px-12"
+    class="hero-texto relative z-10 mx-auto flex w-full max-w-[1280px] flex-col justify-end px-5 pb-[calc(var(--doca)+1.5rem)] pt-28 sm:px-8 md:justify-center md:pb-24 md:pt-32 lg:px-12"
   >
     <!-- As três linhas são fixas: o texto não quebra por acaso, quebra onde
          foi decidido. Cada palavra entra sozinha, com atraso crescente. -->
@@ -63,7 +76,11 @@ import { withBase } from '@/lib/paths';
       </span>
     </h1>
 
-    <p class="sombra-hero-suave medida-curta mt-7 text-[1.14rem] leading-relaxed text-bone">
+    <!-- Duas linhas também no celular: a letra acompanha a largura da tela em vez
+         de quebrar o registro da OAB no meio -->
+    <p
+      class="sombra-hero-suave mt-5 whitespace-nowrap text-[clamp(0.78rem,4vw,1.14rem)] leading-relaxed text-bone md:mt-7"
+    >
       <span class="linha-hero entra-hero font-semibold" style="--atraso: 0.52s">
         {hero.subLinha1}
       </span>
@@ -73,10 +90,10 @@ import { withBase } from '@/lib/paths';
     </p>
 
     <div
-      class="anima mt-9 flex w-full flex-col items-stretch gap-3.5 sm:w-auto sm:flex-row sm:items-center sm:gap-4"
-      style="--anima-delay: 260ms"
+      class="entra-hero mt-6 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4 md:mt-9"
+      style="--atraso: 0.72s"
     >
-      <a href="#agendamento" class="btn-ouro btn-destaque rotulo-caps">
+      <a href={withBase(paginas.agendar.href)} class="btn-ouro btn-destaque rotulo-caps">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M8 3v3m8-3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5V19A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6Z"
@@ -86,19 +103,21 @@ import { withBase } from '@/lib/paths';
         </svg>
         Fazer agendamento
       </a>
-      <a href="#areas" class="btn-contorno-claro rotulo-caps justify-center">
+      <a href={withBase(paginas.areas.href)} class="btn-contorno-claro rotulo-caps min-h-[3.68rem]">
         Ver áreas de atuação
       </a>
       <!-- O botão do WhatsApp saiu daqui: o site inteiro passa pelo
            agendamento e só o rodapé abre conversa direta. -->
     </div>
 
+    <!-- Só no computador: no celular a faixa logo abaixo da capa diz a mesma coisa,
+         e o começo fica com menos o que ler -->
     <a
       href={avaliacoes.url}
       target="_blank"
       rel="noopener noreferrer"
-      class="anima link-draw rotulo-caps mt-10 inline-flex w-fit items-center gap-2 text-bone-muted transition-colors hover:text-gold"
-      style="--anima-delay: 340ms"
+      class="entra-hero hidden min-h-11 w-fit items-center gap-2 text-[0.88rem] text-bone-muted transition-colors duration-300 hover:text-gold md:mt-6 md:inline-flex"
+      style="--atraso: 0.82s"
     >
       <span class="text-gold" aria-hidden="true">★</span>
       5,0 no Google · {avaliacoes.total} avaliações
@@ -108,11 +127,13 @@ import { withBase } from '@/lib/paths';
 </header>
 
 <script>
-  /* O vídeo de fundo roda SEMPRE em looping (pedido do cliente, sem botão). */
+  /* O vídeo de fundo roda SEMPRE em looping (pedido do cliente, sem botão). Ele é
+     só do celular: no computador a capa é a foto, e o vídeo nem chega a baixar. */
   const v = document.getElementById('video-hero') as HTMLVideoElement | null;
+  const celular = window.matchMedia('(max-width: 767px)');
 
   const tocar = () => {
-    if (!v) return;
+    if (!v || !celular.matches) return;
     v.play().catch(() => {
       const tentar = () => {
         v.play().catch(() => {});
@@ -122,6 +143,12 @@ import { withBase } from '@/lib/paths';
     });
   };
   tocar();
+  /* Celular que virou de lado e voltou */
+  celular.addEventListener('change', () => {
+    if (celular.matches) v?.load();
+    else v?.pause();
+    tocar();
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (!v) return;

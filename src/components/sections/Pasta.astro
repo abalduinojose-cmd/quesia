@@ -1,0 +1,138 @@
+---
+/**
+ * Pasta com três guias. Troca o texto de abertura pela pergunta que a pessoa veio
+ * responder: toca no assunto dela e cai no agendamento com o tema já marcado.
+ */
+import {
+  areas,
+  areasSoAgenda,
+  iconeArea,
+  linkAgendar,
+  paginas,
+  pasta,
+  servicosExtras,
+} from '@/content/data';
+import { withBase } from '@/lib/paths';
+import TituloSecao from '@/components/ui/TituloSecao.astro';
+
+const outros = [
+  ...servicosExtras.itens.map((s) => s.tituloCurto),
+  ...areasSoAgenda.map((a) => a.tituloCurto),
+  'Outro assunto',
+];
+---
+
+<section id="pasta" aria-labelledby="pasta-titulo" class="folha folha-clara">
+  <div class="secao sob-folha recua mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <div class="pasta-cabeca">
+      <TituloSecao eyebrow={pasta.eyebrow} tituloId="pasta-titulo">
+        Qual é o <span class="texto-ouro">seu caso</span>?
+      </TituloSecao>
+      <p class="anima text-[1.02rem] text-ink-muted" style="--i: 1">{pasta.convite}</p>
+    </div>
+
+    <div class="pasta anima" id="pasta-guias">
+      <div class="pasta-guias" role="tablist" aria-label="Escolha o assunto">
+        <span class="pasta-papel" aria-hidden="true"></span>
+        {areas.map((a, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`guia-${a.id}`}
+            class="pasta-guia"
+            aria-controls={`folha-${a.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d={iconeArea[a.tituloCurto]}
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path>
+            </svg>
+            {pasta.guias[a.id]}
+          </button>
+        ))}
+      </div>
+
+      <div class="pasta-folhas">
+        {areas.map((a, i) => (
+          <div
+            role="tabpanel"
+            id={`folha-${a.id}`}
+            class="pasta-folha"
+            aria-labelledby={`guia-${a.id}`}
+            data-ativa={i === 0 ? 'true' : 'false'}
+          >
+            <ul class="pasta-lista" role="list">
+              {a.topicos.map((t, j) => (
+                <li style={`--i: ${j}`}>
+                  <a href={withBase(linkAgendar(a.tituloCurto, t))}>
+                    {t}
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a href={withBase(`${paginas.areas.href}#${a.id}`)} class="pasta-mais">
+              Entender o {a.titulo}
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="pasta-outros anima">
+      <p class="text-[0.95rem] text-ink-muted">{pasta.outros}</p>
+      <ul role="list">
+        {outros.map((o) => (
+          <li>
+            <a href={withBase(linkAgendar(o))}>{o}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  /* Guias de verdade, com setas do teclado. A folha entra pelo lado da guia tocada. */
+  const pasta = document.getElementById('pasta-guias');
+  const guias = [...(pasta?.querySelectorAll<HTMLElement>('.pasta-guia') ?? [])];
+  let atual = 0;
+
+  const abrir = (i: number, foco = false) => {
+    if (!pasta || i === atual || !guias[i]) return;
+    pasta.style.setProperty('--guia', String(i));
+    pasta.style.setProperty('--lado', i > atual ? '1' : '-1');
+    guias.forEach((g, j) => {
+      g.setAttribute('aria-selected', String(i === j));
+      g.tabIndex = i === j ? 0 : -1;
+      const folha = document.getElementById(g.getAttribute('aria-controls') ?? '');
+      if (folha) folha.dataset.ativa = String(i === j);
+    });
+    atual = i;
+    if (foco) guias[i].focus();
+  };
+
+  guias.forEach((g, i) => {
+    g.addEventListener('click', () => abrir(i));
+    g.addEventListener('keydown', (e) => {
+      const n = guias.length;
+      const para: Record<string, number> = {
+        ArrowRight: (i + 1) % n,
+        ArrowLeft: (i - 1 + n) % n,
+        Home: 0,
+        End: n - 1,
+      };
+      const alvo = para[e.key];
+      if (alvo === undefined) return;
+      e.preventDefault();
+      abrir(alvo, true);
+    });
+  });
+</script>
