@@ -13,11 +13,12 @@
     "fonts": "node scripts/fonts.mjs",
     "logo": "node scripts/logo.mjs",
     "fotos": "node scripts/fotos.mjs",
+    "equipe": "node scripts/equipe.mjs",
     "video": "node scripts/video.mjs",
     "og": "node scripts/og.mjs",
     "reels": "node scripts/reels.mjs",
     "fachada": "node scripts/fachada.mjs",
-    "assets": "npm run fonts && npm run logo && npm run fotos && npm run video && npm run fachada && npm run reels && npm run og",
+    "assets": "npm run fonts && npm run logo && npm run fotos && npm run equipe && npm run video && npm run fachada && npm run reels && npm run og",
     "csp": "node scripts/csp.mjs"
   },
   "dependencies": {

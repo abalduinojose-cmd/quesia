@@ -1,0 +1,29 @@
+---
+/** As três juntas no escritório. Quem usa decide o enquadramento, no CSS. */
+import { equipe } from '@/content/data';
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  tamanhos: string;
+}
+const { tamanhos } = Astro.props;
+
+const nomes = equipe.naFoto.map((id) => equipe.pessoas.find((p) => p.id === id)!.nome);
+const alt = `A equipe no escritório. Da esquerda para a direita: ${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`;
+const fontes = (ext: string) =>
+  [640, 1104].map((l) => `${withBase(`/equipe/grupo-${l}.${ext}`)} ${l}w`).join(', ');
+---
+
+<picture>
+  <source type="image/avif" srcset={fontes('avif')} sizes={tamanhos} />
+  <img
+    src={withBase('/equipe/grupo-1104.webp')}
+    srcset={fontes('webp')}
+    sizes={tamanhos}
+    {alt}
+    width="1104"
+    height="1360"
+    loading="lazy"
+    decoding="async"
+  />
+</picture>

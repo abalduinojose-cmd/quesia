@@ -8,12 +8,14 @@ cima no computador, barra de abas embaixo no celular.
 
 | Aba                 | Endereço                   | O que tem                                             |
 | ------------------- | -------------------------- | ----------------------------------------------------- |
-| Início              | `/`                        | capa, temas em pasta, prévia do cálculo, avaliações   |
+| Início              | `/`                        | capa, temas em pasta, prévia do cálculo, avaliações, equipe |
 | Áreas               | `/areas/`                  | todos os temas, cada um já leva ao agendamento        |
 | Cálculo INSS        | `/calculo-previdenciario/` | simulação da aposentadoria, regra por regra           |
 | Sobre               | `/sobre/`                  | a advogada, formação, como funciona, Instagram        |
+| Equipe              | `/equipe/`                 | quem trabalha no escritório                           |
 | Contato             | `/contato/`                | endereço, mapa, canais e perguntas frequentes         |
 | Agendar             | `/agendar/`                | o formulário, em cinco passos                         |
+| Termos e privacidade | `/termos/`, `/privacidade/` | só no rodapé                                        |
 | Painel da equipe    | `/admin/`                  | fora do menu, pede login                              |
 | Anúncio             | `/precatorios/`            | fora do menu e do Google, só para campanha            |
 
@@ -30,7 +32,7 @@ npm run teste:inss   # confere a conta da aposentadoria (rode sempre que mexer n
 npm run build        # gera o site em docs/ e fecha a política de segurança
 ```
 
-As imagens têm scripts próprios: `npm run fonts | logo | fotos | video | og | reels | fachada`,
+As imagens têm scripts próprios: `npm run fonts | logo | fotos | equipe | video | og | reels | fachada`,
 ou `npm run assets` para todas. Os originais ficam em `src-assets/`. Specs ficam em
 `design/specs/`, nunca em `docs/`, que o build limpa.
 
@@ -58,6 +60,14 @@ https://quesiaconstancio.com.br/agendar/
 É o link para mandar por mensagem. Aceita a área e o tema já escolhidos:
 `/agendar/?area=Sucessório&assunto=Inventário judicial e extrajudicial`. O
 painel tem um botão que copia o endereço.
+
+## Equipe
+
+- Nomes, funções e a ordem ficam em `equipe`, no `src/content/data.ts`. O número da OAB
+  só aparece quando está preenchido.
+- As fotos ficam em `src-assets/equipe/`: a das três juntas e, de cada uma, o
+  retrato solto do fundo (`-solta.webp`), que é o que vai para a capa da aba. Trocou
+  alguma, `npm run equipe`.
 
 ## Cálculo da aposentadoria
 
@@ -122,6 +132,9 @@ guarda dados no navegador.
 ## Para confirmar com a advogada
 
 - [ ] OAB/RJ 237.540 (fonte: Previdenciarista).
+- [ ] **Equipe**: número da OAB da Dra. Patricia Becker, grafia dos nomes e a função de
+      cada uma.
+- [ ] **Termos de uso** (`/termos/`): ler e aprovar o texto.
 - [ ] **Cálculo da aposentadoria**: ler a página e aprovar os textos.
 - [ ] **Avaliações no site** e **valor da consulta (R$ 150)** no passo 4 do
       agendamento: os dois estão no ar a pedido, e o Provimento 205/2021 tem
@@ -137,12 +150,13 @@ guarda dados no navegador.
 src/
 ├── content/data.ts          todo o texto, tipado
 ├── layouts/                 BaseLayout (SEO, segurança, fontes) · SiteLayout (abas)
-├── pages/                   uma por aba, mais admin, precatorios e privacidade
+├── pages/                   uma por aba, mais admin, precatorios, privacidade e termos
 ├── components/
 │   ├── nav/                 Navbar (topo) · Doca (abas do celular)
 │   ├── capa/                Hero (início) · CapaPagina (demais abas) · Selo
 │   ├── sections/            os blocos das páginas
 │   ├── calculo/             PreviaCalculo (início) · Calculadora
+│   ├── equipe/              Friso (as três na capa) · NoEscritorio · FotoGrupo
 │   ├── agendamento/         Agenda (moldura) · Agendamento.tsx (os cinco passos)
 │   ├── admin/               painel da equipe
 │   └── precatorios/         funil da página de anúncio

@@ -1,4 +1,4 @@
-import { site, seo, especialidades } from '@/content/data';
+import { equipe, site, seo, especialidades } from '@/content/data';
 
 /**
  * JSON-LD schema.org para a advogada.
@@ -27,6 +27,11 @@ export function jsonLdAttorney(url: string, logoUrl: string, fotoUrl: string) {
     },
     areaServed: ['Petrópolis RJ', 'Região Serrana do RJ', 'Brasil (online)'],
     knowsAbout: [...especialidades],
+    employee: equipe.pessoas.map((p) => ({
+      '@type': 'Person',
+      name: p.nome,
+      jobTitle: p.funcao,
+    })),
     sameAs: [
       site.social.instagram,
       site.social.facebook,

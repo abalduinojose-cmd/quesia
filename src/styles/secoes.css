@@ -1075,3 +1075,251 @@ body:has(:is(input:not([type="range"], [type="radio"]), textarea):focus) .doca {
     border-left: 1px solid var(--fio);
   }
 }
+
+/* ----------------------------------------------------------------- equipe --
+   Aba: as três de pé no escuro da capa. As medidas saem da altura da tela, para o
+   título, os rostos e os nomes caberem juntos sem rolar. */
+.capa-equipe { padding-bottom: calc(1.5rem + var(--raio-folha)); }
+@media (max-width: 639.98px) { .capa-equipe .titulo-capa { font-size: clamp(1.9rem, 9.6vw, 2.3rem); } }
+.friso {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 28rem);
+  margin: -0.4rem auto 0;
+}
+/* O claro da parede, um só para as três */
+.friso::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4% -14% 4%;
+  pointer-events: none;
+  background:
+    radial-gradient(56% 34% at 50% 26%, rgb(104 97 93 / 0.72), transparent),
+    radial-gradient(62% 26% at 50% 76%, rgb(96 90 87 / 0.55), transparent);
+}
+.friso-pessoa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.friso-pessoa:first-child { grid-column: 1 / -1; }
+.friso img { display: block; width: 100%; height: auto; max-width: none; }
+.friso-pessoa:first-child img { width: min(94vw, 26rem); }
+.friso-pessoa:not(:first-child) img { width: 112%; margin-inline: -6%; }
+.friso-nome {
+  position: relative;
+  z-index: 1;
+  margin-top: -3.4rem;
+  padding-inline: 0.5rem;
+  text-align: center;
+}
+.friso-nome h2 {
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 540;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.friso-pessoa:first-child h2 { font-size: clamp(1.5rem, 7.3vw, 1.75rem); }
+@media (max-width: 699.98px) { .friso-pessoa:not(:first-child) .friso-nome { margin-top: -2.7rem; } }
+.friso-pessoa:not(:first-child) h2 span { display: block; }
+.friso-nome p { margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.35; color: var(--color-bone-muted); }
+
+/* A luz acende uma de cada vez, como quem está sendo apresentada */
+.friso-pessoa picture { animation: frisoAcende 0.9s var(--ease-editorial) backwards; }
+.friso-nome { animation: frisoNome 0.7s var(--ease-editorial) backwards; }
+.friso-pessoa picture { animation-delay: calc(0.12s + var(--i) * 0.16s); }
+.friso-nome { animation-delay: calc(0.42s + var(--i) * 0.16s); }
+@keyframes frisoAcende { from { opacity: 0; translate: 0 1.4rem; } }
+@keyframes frisoNome { from { opacity: 0; translate: 0 0.7rem; } }
+
+@media (min-width: 700px) {
+  .friso {
+    --alto: clamp(21rem, calc(100svh - 17.25rem), 41rem);
+    container-type: inline-size;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    width: min(100%, calc(var(--alto) * 1.95));
+    margin-top: 0;
+  }
+  .friso::before {
+    inset: -8% -16% 2%;
+    background: radial-gradient(closest-side, rgb(104 98 94 / 0.72), rgb(84 79 76 / 0.4) 52%, transparent);
+  }
+  /* A Quesia no meio e um passo à frente */
+  .friso-pessoa:first-child { grid-column: auto; z-index: 1; }
+  .friso-pessoa:nth-child(2) { order: -1; }
+  .friso-pessoa:first-child img { width: 118%; margin-inline: -9%; }
+  .friso-pessoa:not(:first-child) img { width: 106%; margin-inline: -3%; }
+  .friso-nome { margin-top: -3.1rem; }
+  .friso-nome h2,
+  .friso-pessoa:first-child h2 { font-size: clamp(1.05rem, 2.75cqi, 1.7rem); white-space: nowrap; }
+  .friso-pessoa:not(:first-child) h2 span { display: inline; }
+  .friso-nome p { font-size: 0.95rem; }
+  .friso picture { transition: opacity 0.45s ease; }
+}
+@media (min-width: 1024px) {
+  .capa-equipe .capa-miolo { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .capa-equipe .titulo-capa { max-width: none; font-size: clamp(2.6rem, 4.2vw, 3.7rem); }
+}
+/* Com o mouse em uma, as outras duas ficam na penumbra */
+@media (hover: hover) and (min-width: 700px) {
+  .friso:has(.friso-pessoa picture:hover) .friso-pessoa:not(:hover) picture { opacity: 0.42; }
+}
+
+/* As três juntas e onde encontrar */
+.encontro { display: grid; gap: 2.1rem; }
+.encontro-foto .sobre-moldura img { object-position: 50% 30%; }
+.encontro-modos { margin-top: 1.6rem; }
+.encontro-modos > div {
+  display: grid;
+  gap: 0.15rem;
+  padding-block: 1.05rem;
+  border-top: 1px solid var(--fio);
+}
+.encontro-modos > div:last-child { border-bottom: 1px solid var(--fio); }
+.encontro-modos dt { font-family: var(--font-display); font-size: 1.2rem; font-weight: 520; color: var(--color-ink); }
+.encontro-modos dd { font-size: 0.97rem; line-height: 1.5; color: var(--color-ink-muted); }
+@media (min-width: 1024px) {
+  .encontro {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(3rem, 6vw, 6rem);
+    align-items: center;
+  }
+  .encontro .sobre-moldura { aspect-ratio: 16 / 12.4; }
+}
+
+/* Página inicial: as três juntas, com o rodapé subindo por cima */
+.turma { position: relative; overflow-x: clip; padding-top: var(--respiro); }
+.turma-texto { padding-inline: var(--borda); }
+.turma-foto { position: relative; margin-top: 1.75rem; }
+.turma-foto img { display: block; width: 100%; height: auto; }
+.turma-foto::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 46%;
+  pointer-events: none;
+  background: linear-gradient(transparent, rgb(36 36 36 / 0.62) 48%, var(--color-ink) 92%);
+}
+.turma-nomes {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 calc(var(--raio-folha) + 0.9rem);
+  display: grid;
+  grid-template-columns: 34fr 30fr 36fr;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(0.9rem, 4.2vw, 1.02rem);
+  font-weight: 520;
+  line-height: 1.2;
+  color: var(--color-bone);
+}
+/* O sobrenome desce onde a coluna é estreita, nas três igual */
+.turma-nomes span { display: block; }
+/* A foto chega até as bordas: a folha do rodapé já sobe na largura inteira, senão
+   apareceria dos lados onde a foto acaba */
+main:has(> .turma:last-child) + .rodape { animation: none; }
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .turma-foto img { aspect-ratio: 1 / 0.86; object-fit: cover; object-position: 50% 16%; }
+  .turma-nomes { font-size: 1.15rem; }
+  .turma-nomes span { display: inline; }
+}
+@media (min-width: 1280px) { .turma-nomes span { display: inline; } }
+@media (min-width: 1024px) {
+  .turma {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    padding: 0 0 0 var(--borda);
+  }
+  .turma-texto { padding: 0 3rem var(--raio-folha) 0; }
+  .turma-foto {
+    height: clamp(34rem, 46vw, 46rem);
+    margin-top: 0;
+    overflow: clip;
+    border-top-left-radius: calc(var(--raio-folha) * 1.5);
+  }
+  .turma-foto img { height: 100%; object-fit: cover; object-position: 50% 14%; }
+  .turma-foto::after { height: 40%; }
+  .turma-nomes { padding-bottom: 0.4rem; font-size: 1.15rem; }
+}
+
+/* ----------------------------------------------------------------- rodapé --
+   No centro e sem linhas: quem separa um grupo do outro é o espaço, e a
+   profundidade vem de uma luz só, acesa atrás do monograma. */
+.rodape-luz {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(48rem 24rem at 50% -1rem, rgb(201 168 81 / 0.2), transparent 70%);
+}
+.rodape-miolo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(3.25rem, 6vw, 5.25rem) 1.25rem 1.1rem;
+  text-align: center;
+}
+.rodape-marca { width: auto; height: 3.3rem; }
+.rodape .rodape-titulo { margin-top: 1.4rem; font-size: clamp(1.85rem, 9.2vw, 2.3rem); }
+.rodape-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1.9rem;
+}
+.rodape-acoes .btn-clean { min-width: 16.5rem; min-height: 3.4rem; }
+.rodape-acoes .rodape-whats { background: rgb(250 249 249 / 0.09); color: var(--color-bone); font-weight: 500; }
+.rodape-acoes .rodape-whats:hover { background: rgb(37 211 102 / 0.16); color: #4BE08A; box-shadow: none; }
+.rodape-dados {
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  font-size: 0.95rem;
+  font-style: normal;
+  line-height: 1.6;
+  color: var(--color-bone-muted);
+}
+.rodape-dados strong { display: block; font-weight: 550; color: var(--color-bone); }
+.rodape-dados a { display: block; margin-top: 0.7rem; transition: color 0.3s ease; }
+.rodape-dados a span { display: block; text-wrap: balance; }
+.rodape-redes { display: flex; gap: 0.35rem; margin-top: 0.9rem; }
+.rodape-redes a {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-bone-muted);
+  transition: color 0.3s ease;
+}
+.rodape-legais { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.9rem; margin-top: 1.4rem; }
+.rodape-legais a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.86rem;
+  color: var(--color-bone-muted);
+  transition: color 0.3s ease;
+}
+.rodape-dados a:hover,
+.rodape-redes a:hover,
+.rodape-legais a:hover { color: var(--color-gold-claro); }
+@media (min-width: 640px) {
+  .rodape .rodape-titulo { font-size: clamp(2.3rem, 4.6vw, 3.8rem); }
+  .rodape-acoes .btn-clean { min-width: 0; padding-inline: 1.9rem; }
+  .rodape-dados strong,
+  .rodape-dados a span { display: inline; }
+  .rodape-dados strong + span::before { content: "·"; margin-inline: 0.35rem 0.6rem; }
+  .rodape-dados a { margin-top: 0.15rem; }
+}

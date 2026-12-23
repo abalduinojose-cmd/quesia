@@ -1,0 +1,41 @@
+---
+/** Depois de conhecer cada uma: as três juntas e onde encontrá-las. */
+import { equipe, paginas } from '@/content/data';
+import { withBase } from '@/lib/paths';
+import TituloSecao from '@/components/ui/TituloSecao.astro';
+import FotoGrupo from './FotoGrupo.astro';
+---
+
+<section id="no-escritorio" aria-labelledby="no-escritorio-titulo" class="folha folha-clara">
+  <div class="secao mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <div class="encontro">
+      <figure class="encontro-foto resumo-foto anima">
+        <div class="sobre-moldura">
+          <FotoGrupo tamanhos="(min-width: 1024px) 640px, 92vw" />
+        </div>
+      </figure>
+
+      <div>
+        <TituloSecao eyebrow="No escritório" tituloId="no-escritorio-titulo">
+          Venha nos conhecer <span class="texto-ouro">de perto</span>
+        </TituloSecao>
+        <dl class="encontro-modos anima">
+          {equipe.modos.map((m) => (
+            <div>
+              <dt>{m.titulo}</dt>
+              <dd>{m.detalhe}</dd>
+            </div>
+          ))}
+        </dl>
+        <a href={withBase(paginas.contato.href)} class="seguir anima mt-6">
+          Ver o endereço no mapa
+          <span class="acao-seta" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+              <path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

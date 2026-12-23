@@ -221,7 +221,7 @@ const calendario =
       })}
     </ul>
 
-    <ul class="menu-item mt-5 flex flex-col border-t border-bone/12 pt-3" style="--i: 6" role="list">
+    <ul class="menu-item mt-5 flex flex-col border-t border-bone/12 pt-3" style={`--i: ${ordemMenu.length}`} role="list">
       {atalhosDoMenu.map((a) => (
         <li>
           <a href={withBase(a.href)} class="menu-sub">{a.rotulo}</a>

@@ -366,13 +366,22 @@ export const paginas = {
   },
   agendar: { href: '/agendar/', titulo: 'Agendar atendimento', curto: 'Agendar' },
   sobre: { href: '/sobre/', titulo: 'Sobre a advogada', curto: 'Sobre' },
+  equipe: { href: '/equipe/', titulo: 'Nossa equipe', curto: 'Equipe' },
   contato: { href: '/contato/', titulo: 'Contato e dúvidas', curto: 'Contato' },
 } as const;
 
 export type IdPagina = keyof typeof paginas;
 
 /** Ordem no menu do topo. "Agendar" fica por último: é o botão, e não um link. */
-export const ordemMenu: IdPagina[] = ['inicio', 'areas', 'calculo', 'sobre', 'contato', 'agendar'];
+export const ordemMenu: IdPagina[] = [
+  'inicio',
+  'areas',
+  'calculo',
+  'sobre',
+  'equipe',
+  'contato',
+  'agendar',
+];
 
 /** Barra de baixo do celular: cinco cabem, com o agendamento no meio. */
 export const ordemDoca: { id: IdPagina; rotulo: string; icone: string }[] = [
@@ -461,6 +470,11 @@ export const seoPaginas = {
     titulo: 'Dra. Quesia Constâncio, advogada em Pedro do Rio, Petrópolis RJ',
     descricao:
       'Conheça a advogada Quesia Constâncio, OAB/RJ 237.540: como trabalha, como é o atendimento presencial e online e o dia a dia do escritório em Pedro do Rio.',
+  },
+  equipe: {
+    titulo: 'Equipe · Quesia Constâncio Advocacia, Pedro do Rio, Petrópolis RJ',
+    descricao:
+      'Conheça quem trabalha no escritório: Dra. Quesia Constâncio, OAB/RJ 237.540, Dra. Patricia Becker e Vanessa Oliveira. Atendimento presencial em Pedro do Rio e online para todo o Brasil.',
   },
   contato: {
     titulo: 'Contato e endereço em Pedro do Rio, Petrópolis · Quesia Constâncio Advocacia',
@@ -707,6 +721,36 @@ export const sobreResumo =
   'Construí minha carreira alicerçada na premissa de ouvir antes de peticionar. Para mim, cada caso não é apenas um processo, mas uma vida que precisa de suporte.';
 
 /**
+ * A equipe, na ordem em que aparece na aba. As fotos moram em public/equipe/ com o
+ * `id` de cada uma (npm run equipe). `oab` só aparece quando está preenchido.
+ */
+export interface PessoaEquipe {
+  id: 'quesia' | 'patricia' | 'vanessa';
+  nome: string;
+  funcao: string;
+  oab: string | null;
+}
+
+export const equipe = {
+  pessoas: [
+    { id: 'quesia', nome: 'Dra. Quesia Constâncio', funcao: 'Advogada', oab: site.oab },
+    // CONFIRMAR: número da OAB
+    { id: 'patricia', nome: 'Dra. Patricia Becker', funcao: 'Advogada', oab: null },
+    // CONFIRMAR: função no escritório
+    { id: 'vanessa', nome: 'Vanessa Oliveira', funcao: 'Equipe do escritório', oab: null },
+  ] as PessoaEquipe[],
+  /** Da esquerda para a direita na foto das três juntas */
+  naFoto: ['patricia', 'vanessa', 'quesia'] as PessoaEquipe['id'][],
+  /** Bloco da página inicial */
+  resumo: 'Três pessoas prontas para ouvir o seu caso, no escritório em Pedro do Rio ou online.',
+  /** Fecho da aba: onde encontrar */
+  modos: [
+    { titulo: 'Presencial', detalhe: `${site.endereco.linha1}, ${site.endereco.linha2}` },
+    { titulo: 'Online', detalhe: 'Por videochamada e WhatsApp, para todo o Brasil' },
+  ],
+} as const;
+
+/**
  * Cálculo da aposentadoria. A conta mora em src/lib/previdencia.ts.
  *
  * `valores` muda todo começo de ano, quando saem o salário mínimo e o teto novos
@@ -863,11 +907,4 @@ export const contato = {
   headline: 'Vamos conversar sobre o seu caso?',
   texto:
     'O atendimento é humano do primeiro ao último contato. Escolha um horário na agenda ou visite o escritório em Pedro\u00a0do\u00a0Rio.',
-} as const;
-
-export const rodape = {
-  avisos: [
-    'Publicidade em conformidade com o Código de Ética e Disciplina da OAB e com o Provimento 205/2021.',
-    'As informações deste site têm caráter meramente informativo e não constituem aconselhamento jurídico nem promessa de resultado.',
-  ],
 } as const;

@@ -1,0 +1,75 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import CapaPagina from '@/components/capa/CapaPagina.astro';
+import { site } from '@/content/data';
+import { withBase } from '@/lib/paths';
+
+/* Só o que o site de fato faz. Mudou o agendamento ou a calculadora? Rever aqui. */
+const termos = [
+  {
+    titulo: 'Conteúdo informativo',
+    texto:
+      'As informações deste site têm caráter meramente informativo e não constituem aconselhamento jurídico nem promessa de resultado. Cada caso depende da análise dos fatos e dos documentos de quem procura o escritório.',
+  },
+  {
+    titulo: 'Contratação',
+    texto:
+      'Navegar pelo site, usar a calculadora ou marcar um horário não cria, por si só, a relação entre cliente e advogada. Ela começa quando a contratação é combinada entre as duas partes.',
+  },
+  {
+    titulo: 'Agendamento',
+    texto:
+      'Ao concluir um agendamento, o horário escolhido fica guardado para você e a advogada confirma pelo contato que você deixar. O valor da consulta aparece antes da confirmação. Pedimos que os dados informados sejam verdadeiros e seus.',
+  },
+  {
+    titulo: 'Calculadora de aposentadoria',
+    texto:
+      'O resultado é uma simulação, feita com o que você digita. Não é consulta jurídica nem garante o benefício: quem reconhece o direito é o INSS, e o histórico de cada pessoa pode mudar a conta.',
+  },
+  {
+    titulo: 'Textos, imagens e marca',
+    texto:
+      'Os textos, as fotos, os vídeos e a marca deste site não podem ser copiados ou usados em outro lugar sem autorização do escritório.',
+  },
+  {
+    titulo: 'Links para outros sites',
+    texto:
+      'Alguns botões levam ao WhatsApp, ao Instagram, ao Facebook, ao Google e ao Meu INSS. Cada um deles tem as próprias regras e a própria política de privacidade.',
+  },
+  {
+    titulo: 'Publicidade na advocacia',
+    texto:
+      'Este site segue o Código de Ética e Disciplina da OAB e o Provimento 205/2021 do Conselho Federal da OAB.',
+  },
+];
+---
+
+<SiteLayout
+  titulo={`Termos de uso · ${site.nome} ${site.sufixo}`}
+  descricao="As regras de uso deste site: conteúdo informativo, como funcionam o agendamento e a calculadora de aposentadoria, e o uso dos textos e das imagens."
+  caminho="/termos/"
+  chamada={false}
+>
+  <CapaPagina slot="capa" eyebrow="Regras do site">Termos de uso</CapaPagina>
+
+  <section aria-label="Termos de uso" class="folha folha-clara">
+    <div class="secao sob-folha mx-auto flex w-full max-w-3xl flex-col gap-8 px-5 text-ink-muted sm:px-8">
+      <p>
+        Este site é de {site.nome} {site.sufixo}, {site.oab}. Ao usar as páginas daqui,
+        você concorda com os termos abaixo.
+      </p>
+      {termos.map((t) => (
+        <div>
+          <h2 class="font-display text-[1.3rem] leading-snug font-[540] text-ink">{t.titulo}</h2>
+          <p class="mt-1.5">{t.texto}</p>
+        </div>
+      ))}
+      <p>
+        O uso dos seus dados está explicado na{' '}
+        <a href={withBase('/privacidade/')} class="font-semibold text-gold-deep underline decoration-gold-deep/40 underline-offset-4">Política de privacidade</a>.
+        Estes termos podem mudar, e vale sempre a versão publicada nesta página. Dúvidas?
+        Fale com o escritório pelo WhatsApp {site.whatsapp.display}.
+      </p>
+    </div>
+  </section>
+</SiteLayout>

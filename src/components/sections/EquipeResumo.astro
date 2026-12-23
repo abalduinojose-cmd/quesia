@@ -1,0 +1,40 @@
+---
+/**
+ * A equipe na página inicial: as três juntas, cada uma com o nome embaixo. É a
+ * última coisa antes da chamada final, e o escuro do rodapé sobe por cima da foto.
+ */
+import { equipe, paginas } from '@/content/data';
+import { withBase } from '@/lib/paths';
+import TituloSecao from '@/components/ui/TituloSecao.astro';
+import FotoGrupo from '@/components/equipe/FotoGrupo.astro';
+
+const naFoto = equipe.naFoto.map((id) => equipe.pessoas.find((p) => p.id === id)!);
+---
+
+<section id="equipe" aria-labelledby="equipe-titulo" class="turma">
+  <div class="turma-texto">
+    <TituloSecao eyebrow="Nossa equipe" tituloId="equipe-titulo">
+      A equipe que <span class="texto-ouro">te recebe</span>
+    </TituloSecao>
+    <p class="anima medida-curta mt-4 text-[1.05rem] text-ink-muted lg:mt-6">{equipe.resumo}</p>
+    <a href={withBase(paginas.equipe.href)} class="seguir anima mt-4 lg:mt-7">
+      Conhecer a equipe
+      <span class="acao-seta" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+    </a>
+  </div>
+
+  <figure class="turma-foto">
+    <FotoGrupo tamanhos="(min-width: 1024px) 50vw, 100vw" />
+    <figcaption>
+      <ul class="turma-nomes" role="list">
+        {naFoto.map(({ nome }) => (
+          <li>{nome.split(' ').slice(0, -1).join(' ')} <span>{nome.split(' ').at(-1)}</span></li>
+        ))}
+      </ul>
+    </figcaption>
+  </figure>
+</section>

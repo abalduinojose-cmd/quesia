@@ -1,0 +1,16 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { seoPaginas } from '@/content/data';
+import CapaPagina from '@/components/capa/CapaPagina.astro';
+import Friso from '@/components/equipe/Friso.astro';
+import NoEscritorio from '@/components/equipe/NoEscritorio.astro';
+---
+
+<SiteLayout aba="equipe" {...seoPaginas.equipe} caminho="/equipe/">
+  <CapaPagina slot="capa" eyebrow="Nossa equipe" classe="capa-equipe">
+    Aqui o atendimento tem <span class="texto-ouro-claro">rosto e nome</span>
+    <Friso slot="pe" />
+  </CapaPagina>
+
+  <NoEscritorio />
+</SiteLayout>

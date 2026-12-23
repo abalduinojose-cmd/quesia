@@ -1,0 +1,42 @@
+---
+/**
+ * As três de pé no escuro da capa, sem moldura: os retratos vêm soltos do fundo e o
+ * claro da parede é um só, atrás delas. No computador a Quesia fica no meio; no
+ * celular ela vem inteira e as outras duas logo abaixo.
+ */
+import { equipe } from '@/content/data';
+import { withBase } from '@/lib/paths';
+
+const larguras = [460, 690, 920];
+const fontes = (id: string, ext: string) =>
+  larguras.map((l) => `${withBase(`/equipe/${id}-${l}.${ext}`)} ${l}w`).join(', ');
+const tamanhos = (primeira: boolean) =>
+  primeira
+    ? '(min-width: 700px) min(38vw, 32rem), min(94vw, 27rem)'
+    : '(min-width: 700px) min(35vw, 29rem), min(54vw, 16rem)';
+---
+
+<ul class="friso" role="list">
+  {equipe.pessoas.map((p, i) => (
+    <li class="friso-pessoa" style={`--i: ${i}`}>
+      <picture>
+        <source type="image/avif" srcset={fontes(p.id, 'avif')} sizes={tamanhos(i === 0)} />
+        <img
+          src={withBase(`/equipe/${p.id}-690.webp`)}
+          srcset={fontes(p.id, 'webp')}
+          sizes={tamanhos(i === 0)}
+          alt={`${p.nome}, de frente, sorrindo`}
+          width="920"
+          height="1200"
+          decoding="async"
+          fetchpriority={i === 0 ? 'high' : undefined}
+        />
+      </picture>
+      <div class="friso-nome">
+        {/* No celular o sobrenome desce, para as duas de baixo ficarem alinhadas */}
+        <h2>{p.nome.split(' ').slice(0, -1).join(' ')} <span>{p.nome.split(' ').at(-1)}</span></h2>
+        <p>{[p.funcao, p.oab].filter(Boolean).join(' · ')}</p>
+      </div>
+    </li>
+  ))}
+</ul>

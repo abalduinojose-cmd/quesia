@@ -8,6 +8,7 @@ import Pasta from '@/components/sections/Pasta.astro';
 import PreviaCalculo from '@/components/calculo/PreviaCalculo.astro';
 import SobreResumo from '@/components/sections/SobreResumo.astro';
 import Avaliacoes from '@/components/sections/Avaliacoes.astro';
+import EquipeResumo from '@/components/sections/EquipeResumo.astro';
 
 const antigos = Object.fromEntries(
   Object.entries(enderecosAntigos).map(([de, para]) => [de, withBase(para)])
@@ -44,4 +45,5 @@ const antigos = Object.fromEntries(
   <PreviaCalculo />
   <SobreResumo />
   <Avaliacoes />
+  <EquipeResumo />
 </SiteLayout>

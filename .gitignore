@@ -8,3 +8,6 @@ src-assets/hero-raw.mp4
 # Backup de OUTRO cliente que mora dentro desta pasta. Nunca versionar
 # aqui: este repositorio e publico.
 ms-simoes-transportes-v1-backup/
+
+# Retratos da equipe antes do recorte: ficam so neste computador
+src-assets/equipe/originais/
