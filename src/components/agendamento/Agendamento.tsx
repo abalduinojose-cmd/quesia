@@ -76,8 +76,6 @@ const rotulos = ['Assunto', 'Atendimento', 'Data', 'Valor', 'Dados'];
    custar as escolhas já feitas. Guarda só as escolhas, nunca nome, contato ou o
    caso, e some quando a aba do navegador fecha. */
 const CHAVE_ESCOLHAS = 'qc-agendar';
-/** Resumo que a calculadora deixa para quem segue dela para cá */
-const CHAVE_SIMULACAO = 'qc-simulacao';
 
 interface Escolhas {
   passo: number;
@@ -121,8 +119,6 @@ export default function Agendamento({
   const [nome, setNome] = useState('');
   const [contato, setContato] = useState('');
   const [resumo, setResumo] = useState('');
-  /* O resumo do caso veio da calculadora: a tela avisa, para a pessoa conferir */
-  const [veioDaSimulacao, setVeioDaSimulacao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [erroContato, setErroContato] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -280,8 +276,8 @@ export default function Agendamento({
   };
 
   /* Chegada. Com ?area= (e ?assunto=) no endereço, abre no ponto certo: é assim
-     que os cartões de área, a pasta da página inicial e a calculadora mandam para
-     cá. Sem nada no endereço, retoma de onde a pessoa parou nesta visita. */
+     que os cartões de área e a pasta da página inicial mandam para cá. Sem nada no
+     endereço, retoma de onde a pessoa parou nesta visita. */
   useEffect(() => {
     const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
     const busca = new URLSearchParams(window.location.search);
@@ -312,12 +308,6 @@ export default function Agendamento({
         /* guardado por uma versão antiga do site: começa do zero */
       }
     }
-
-    const simulacao = lerDaSessao(CHAVE_SIMULACAO);
-    if (simulacao && (!achou || achou === 'Previdenciário')) {
-      setResumo(simulacao.slice(0, 1000));
-      setVeioDaSimulacao(true);
-    }
   }, [areasOpcoes, assuntos]);
 
   const chegou = useRef(false);
@@ -332,7 +322,6 @@ export default function Agendamento({
     try {
       if (confirmado) {
         sessionStorage.removeItem(CHAVE_ESCOLHAS);
-        sessionStorage.removeItem(CHAVE_SIMULACAO);
       } else {
         sessionStorage.setItem(CHAVE_ESCOLHAS, JSON.stringify(escolhas.current));
       }
@@ -1026,15 +1015,10 @@ export default function Agendamento({
                 <label htmlFor="ag-resumo" className="text-[0.92rem] text-bone-muted">
                   Resumo do caso <span className="text-bone-muted/90">(opcional)</span>
                 </label>
-                {veioDaSimulacao && resumo && (
-                  <p className="mt-1 text-xs text-gold">
-                    Trouxemos o resumo da sua simulação. Pode mudar ou apagar.
-                  </p>
-                )}
                 <textarea
                   id="ag-resumo"
                   maxLength={1000}
-                  rows={veioDaSimulacao ? 5 : 3}
+                  rows={3}
                   placeholder="Conte em poucas linhas o que está acontecendo"
                   value={resumo}
                   onChange={(e) => setResumo(e.target.value)}

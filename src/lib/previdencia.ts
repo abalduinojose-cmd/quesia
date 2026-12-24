@@ -151,6 +151,19 @@ export function percentualDaMedia(sexo: Sexo, tempo: number): number {
   return (60 + 2 * Math.max(0, anos - (sexo === 'mulher' ? 15 : 20))) / 100;
 }
 
+/**
+ * Só a idade, para quem ainda não sabe o tempo de contribuição: o dia em que ela se
+ * completa e quantos anos de contribuição a lei pede junto. As idades menores da
+ * transição, de 2020 a 2022, já ficaram para trás.
+ */
+export function soPelaIdade(sexo: Sexo, nascimento: Dia, antesDaReforma: boolean) {
+  const g = GERAL[sexo];
+  return {
+    data: somaMeses(nascimento, g.idade * 12),
+    anosMinimos: antesDaReforma ? CARENCIA_ANOS : g.tempo,
+  };
+}
+
 export function calcular(caso: Caso): Resultado {
   const { sexo, nascimento, hoje } = caso;
   const tempoNaReforma = caso.antesDaReforma ? Math.max(0, caso.tempo - caso.depois) : 0;

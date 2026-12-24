@@ -7,6 +7,8 @@
   padding-bottom: calc(3.5rem + var(--raio-folha));
 }
 .calc-grade { display: grid; gap: 1.4rem; }
+/* Nada dentro das duas folhas alarga a página */
+.calc-grade > * { min-width: 0; }
 .calc-form { border-radius: 1.5rem; padding: 0.4rem 1.25rem 1.4rem; color: var(--color-bone); }
 .calc-campo { min-width: 0; padding-block: 1.35rem; }
 .calc-campo + .calc-campo { border-top: 1px solid var(--fio-escuro); }
@@ -19,11 +21,11 @@
   font-size: 1.16rem;
   font-weight: 520;
   line-height: 1.3;
+  text-wrap: balance;
 }
 .calc-campo legend + * { clear: both; }
 .calc-dica { margin-bottom: 0.85rem; font-size: 0.87rem; line-height: 1.5; color: var(--color-bone-muted); }
-.calc-dica:last-child { margin: 0.35rem 0 0; }
-.calc-dica a { color: var(--color-gold-claro); text-decoration: underline; text-underline-offset: 0.25em; }
+.calc-dica:last-child { margin: 0.85rem 0 0; }
 .calc-erro { font-size: 0.88rem; line-height: 1.45; color: #F2B8A2; }
 .calc-erro:not(:empty) { margin-top: 0.7rem; }
 
@@ -55,7 +57,67 @@
 
 .calc-tempo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
 .calc-tempo:not(:first-child) { margin-top: 0; }
-.duas-opcoes + .calc-tempo { margin-top: 0.75rem; }
+.duas-opcoes + .calc-tempo,
+#campo-tempo { margin-top: 0.75rem; }
+/* O que a resposta anterior abriu chega de cima, de onde veio o toque */
+.calc-surge { animation: surge 0.42s var(--ease-editorial); }
+@keyframes surge { from { opacity: 0; translate: 0 -0.6rem; } }
+
+/* Marcar quantos quiser: quadros com um visto, para não parecer escolha única */
+.calc-marcas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.calc-marcas label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  padding: 0.5rem 0.6rem 0.5rem 0.75rem;
+  border-radius: 0.95rem;
+  background: rgb(250 249 249 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(250 249 249 / 0.13);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.calc-marcas input {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  border-radius: 0.38rem;
+  box-shadow: inset 0 0 0 1.5px rgb(250 249 249 / 0.42);
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  cursor: pointer;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.calc-marcas input::before {
+  content: "";
+  width: 0.34rem;
+  height: 0.6rem;
+  margin-top: -0.12rem;
+  border: solid var(--color-ink);
+  border-width: 0 1.8px 1.8px 0;
+  rotate: 42deg;
+  scale: 0;
+  transition: scale 0.3s var(--ease-editorial);
+}
+.calc-marcas input:checked { background: var(--color-gold-claro); box-shadow: none; }
+.calc-marcas input:checked::before { scale: 1; }
+.calc-marcas label:has(input:checked) {
+  background: rgb(201 168 81 / 0.16);
+  box-shadow: inset 0 0 0 1.5px var(--color-gold);
+}
+.calc-marcas label:has(input:focus-visible) { outline: 2px solid var(--color-gold-claro); outline-offset: 2px; }
+@media (max-width: 374.98px) {
+  .calc-form .tres-opcoes span { padding-inline: 0.1rem; font-size: 0.92rem; }
+  .calc-marcas label { gap: 0.45rem; padding-inline: 0.55rem 0.4rem; }
+}
 .contador {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
@@ -104,7 +166,8 @@
   box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.8);
 }
 .calc-folha[data-estado="vazio"] .calc-cheio,
-.calc-folha[data-estado="cheio"] .calc-vazio { display: none; }
+.calc-folha:not([data-estado="vazio"]) .calc-vazio,
+.calc-folha[data-estado="idade"] .so-conta { display: none; }
 .calc-manchete {
   margin-top: 0.7rem;
   font-family: var(--font-display);
@@ -155,10 +218,11 @@
 
 /* Cada regra é uma linha: nome, data e quanto falta. A da frente em ouro, as outras
    em cinza: a comparação é de comprimento, e não de cor. */
+.calc-comparar { margin-top: 2rem; font-family: var(--font-display); font-size: 1.3rem; font-weight: 560; line-height: 1.2; letter-spacing: -0.01em; }
 .calc-eixo {
   display: flex;
   justify-content: space-between;
-  margin-top: 1.7rem;
+  margin-top: 0.9rem;
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink-muted);
@@ -229,8 +293,21 @@
 .regra .suave-corpo p { padding: 0 1rem 1.15rem 0; font-size: 0.93rem; line-height: 1.6; color: var(--color-ink-muted); }
 .regra-exige { color: var(--color-ink); }
 
-.calc-media { margin-top: 1.5rem; }
-.calc-media label { font-size: 0.97rem; font-weight: 550; line-height: 1.4; }
+/* Quem quer em reais abre: a linha segue o desenho das regras logo acima */
+.calc-media { border-bottom: 1px solid var(--fio); }
+.calc-media > summary {
+  position: relative;
+  padding: 0.95rem 1.7rem 0.95rem 0;
+  font-size: 0.97rem;
+  line-height: 1.3;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.calc-media > summary::-webkit-details-marker { display: none; }
+.calc-media[open]:not(.fechando) .regra-sinal { rotate: 180deg; }
+.calc-media .suave-corpo { overflow: clip; padding: 0.15rem 1px 1.2rem; }
+.calc-media label { font-size: 0.93rem; font-weight: 550; line-height: 1.4; }
 .calc-dinheiro {
   display: flex;
   align-items: center;
@@ -247,7 +324,49 @@
 .calc-dinheiro span { color: var(--color-ink-muted); }
 .calc-dinheiro input { text-align: left; font-size: 1.12rem; }
 .calc-nota { margin-top: 0.75rem; font-size: 0.82rem; line-height: 1.55; color: var(--color-ink-muted); }
-.calc-folha .btn-clean { margin-top: 1.6rem; }
+
+/* O que falta conferir: o recado da folha, e por onde ele continua */
+.calc-conferir {
+  margin-top: 1.6rem;
+  border-radius: 1.2rem;
+  background: var(--color-bone-dim);
+  padding: 1.35rem 1.15rem 1.2rem;
+}
+@media (max-width: 374.98px) {
+  .calc-conferir { margin-inline: -0.65rem; padding-inline: 0.85rem; }
+  .calc-conferir .calc-whats { gap: 0.5rem; padding-inline: 0.5rem; }
+}
+.calc-conferir h2 { font-family: var(--font-display); font-size: 1.3rem; font-weight: 560; line-height: 1.2; letter-spacing: -0.01em; }
+.calc-conferir ul { display: grid; gap: 0.7rem; margin-top: 0.95rem; }
+.calc-conferir li {
+  position: relative;
+  padding-left: 1.7rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+.calc-conferir li strong { font-weight: 600; color: var(--color-ink); }
+.calc-conferir li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 1.5px dashed var(--color-gold-deep);
+}
+.calc-conferir > p { margin-top: 1rem; font-size: 0.95rem; line-height: 1.5; text-wrap: balance; }
+.calc-conferir .calc-whats {
+  width: 100%;
+  margin-top: 1.15rem;
+  background: #25D366;
+  color: #06331A;
+  font-weight: 650;
+}
+.calc-conferir .calc-whats:hover { background: #1FBE5A; box-shadow: 0 10px 24px -12px rgb(37 211 102 / 0.9); }
+.calc-conferir .calc-nota { margin-top: 0.75rem; text-align: center; font-size: 0.86rem; }
+.calc-aviso { margin-top: 1.2rem; }
 
 /* A data acompanha enquanto o resultado está fora da tela */
 .calc-chip {
@@ -306,20 +425,9 @@
 .tabela-anos tr[data-agora] td:last-child { padding-right: 0.7rem; border-radius: 0 0.6rem 0.6rem 0; }
 .calc-fora { padding-top: 2.4rem; border-top: 1px solid var(--fio); }
 .calc-fontes { margin-top: 2.2rem; font-size: 0.86rem; color: var(--color-ink-muted); }
-.calc-fontes ul { display: grid; margin-top: 0.3rem; }
-.calc-fontes a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--color-gold-deep);
-  text-decoration: underline;
-  text-decoration-color: rgb(124 96 32 / 0.4);
-  text-underline-offset: 0.28em;
-}
 @media (min-width: 1024px) {
   .calc-apoio { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; }
   .calc-apoio > div:first-child { padding-right: clamp(3rem, 5vw, 5rem); }
   .calc-fora { padding: 0 0 0 clamp(3rem, 5vw, 5rem); border-top: 0; border-left: 1px solid var(--fio); }
   .calc-apoio .titulo-secao { font-size: clamp(2.2rem, 3.3vw, 2.9rem); }
-  .calc-fontes a { min-height: 2.1rem; }
 }

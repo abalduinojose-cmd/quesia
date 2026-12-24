@@ -18,6 +18,7 @@ import {
   percentualDaMedia,
   REFORMA,
   somaMeses,
+  soPelaIdade,
 } from '../src/lib/previdencia.ts';
 
 let provas = 0;
@@ -188,6 +189,22 @@ const acaso = () => {
   return semente / 2147483648;
 };
 const inteiro = (a, b) => a + Math.floor(acaso() * (b - a + 1));
+
+prova('só pela idade: a mesma data da conta completa, quando sobra contribuição', () => {
+  for (let i = 0; i < 300; i++) {
+    const sexo = acaso() < 0.5 ? 'mulher' : 'homem';
+    const antesDaReforma = acaso() < 0.7;
+    const nascimento = dia(inteiro(1950, 2000), inteiro(1, 12), inteiro(1, 31));
+    const tempo = anos(26);
+    const r = calcular(caso({ sexo, nascimento, antesDaReforma, tempo, depois: antesDaReforma ? 0 : tempo }));
+    const completa = regra(r, antesDaReforma ? 'idade' : 'geral');
+    const so = soPelaIdade(sexo, nascimento, antesDaReforma);
+    const onde = `${sexo} ${mesAno(nascimento)} ${antesDaReforma}`;
+    assert.equal(so.data <= HOJE, completa.cumprida, onde);
+    if (!completa.cumprida) assert.equal(so.data, completa.data, onde);
+    assert.equal(so.anosMinimos * 12, completa.exige.contribuicao, onde);
+  }
+});
 
 /** `CASOS=600 npm run teste:inss` faz a rodada longa, de meio minuto */
 const CASOS = Number(process.env.CASOS) || 200;

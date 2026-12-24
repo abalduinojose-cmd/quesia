@@ -459,7 +459,7 @@ export const seoPaginas = {
   calculo: {
     titulo: 'Cálculo da aposentadoria do INSS, regra por regra · Quesia Constâncio Advocacia',
     descricao:
-      'Simule quando você pode se aposentar pelo INSS: pontos, idade mínima, pedágio de 50% e de 100% e aposentadoria por idade, com as regras de 2026, 2027 e dos próximos anos.',
+      'Pré-simulação da aposentadoria pelo INSS: pontos, idade mínima, pedágio e idade, com as regras de 2026 e 2027. Depois, a advogada confere o seu tempo de contribuição.',
   },
   agendar: {
     titulo: 'Agendar atendimento · Quesia Constâncio Advocacia',
@@ -791,10 +791,72 @@ export const calculo = {
       explica: 'É a regra de quem começou a contribuir depois de 13/11/2019.',
     },
   },
+  /**
+   * Quanto a pessoa sabe do próprio tempo. Muita gente só sabe por alto, e mesmo quem
+   * sabe ao certo pode ter período que o INSS mostra no cadastro e depois não aceita:
+   * em todos os casos o resultado diz o que falta conferir.
+   */
+  certeza: [
+    {
+      id: 'sei',
+      rotulo: 'Ao certo',
+      titulo: 'O tempo que vale',
+      conferir: 'Um período pode aparecer no cadastro do INSS e não contar na hora do pedido.',
+    },
+    {
+      id: 'alto',
+      rotulo: 'Por alto',
+      titulo: 'O tempo exato',
+      conferir: 'Cada mês a mais ou a menos muda a data.',
+    },
+    {
+      id: 'naosei',
+      rotulo: 'Não sei',
+      titulo: 'O seu tempo',
+      conferir: 'Quanto você já tem de contribuição, período por período.',
+    },
+  ],
+  /** Casos que mudam a contagem do tempo. O rótulo vai também na mensagem do WhatsApp. */
+  situacoes: [
+    {
+      id: 'mei',
+      rotulo: 'Período como MEI',
+      conferir: 'Pode precisar de complementação para valer em todas as regras.',
+    },
+    {
+      id: 'minimo',
+      rotulo: 'Mês com menos de um salário mínimo',
+      conferir: 'Pode não contar até ser acertado.',
+    },
+    {
+      id: 'semregistro',
+      rotulo: 'Trabalho sem registro',
+      conferir: 'Só entra na conta depois de comprovado.',
+    },
+    {
+      id: 'rural',
+      rotulo: 'Trabalho na roça',
+      conferir: 'Pode somar, com provas e regras próprias.',
+    },
+    {
+      id: 'risco',
+      rotulo: 'Trabalho insalubre ou de risco',
+      conferir: 'Pode ter regra própria ou aumentar o tempo.',
+    },
+    {
+      id: 'publico',
+      rotulo: 'Serviço público',
+      conferir: 'Para somar aqui, pode depender de certidão do órgão.',
+    },
+  ],
+  conferencia:
+    'Essa conferência é feita no planejamento previdenciário, com os seus documentos.',
+  botao: 'Continuar no WhatsApp',
+  botaoNota: 'O resumo já vai pronto. Você lê e envia.',
   aviso:
-    'Esta é uma simulação informativa, feita com o que você digitou. Não é consulta jurídica nem garante o benefício: quem reconhece o direito é o INSS, e o histórico de cada pessoa pode mudar a conta.',
+    'Esta é uma pré-simulação informativa, feita com o que você digitou. Não é consulta jurídica nem garante o benefício: quem reconhece o direito é o INSS, e o histórico de cada pessoa pode mudar a conta.',
   privacidade:
-    'A conta é feita no seu aparelho e nada é enviado. Se você agendar por aqui, um resumo da simulação vai no formulário, e dá para apagar antes de confirmar.',
+    'A conta é feita no seu aparelho. A advogada só recebe o que você enviar pelo WhatsApp.',
   foraDaConta: [
     'Professor da educação básica',
     'Trabalho com risco ou insalubridade',
@@ -803,19 +865,8 @@ export const calculo = {
     'Servidor público',
     'BPC LOAS, auxílio por incapacidade e pensão',
   ],
-  fontes: [
-    {
-      rotulo: 'INSS: regras para 2027',
-      href: 'https://www.gov.br/inss/pt-br/noticias/inss-2027-conheca-as-novas-regras-para-se-aposentar',
-    },
-    {
-      rotulo: 'Emenda Constitucional 103/2019',
-      href: 'https://www2.camara.leg.br/legin/fed/emecon/2019/emendaconstitucional-103-12-novembro-2019-789412-publicacaooriginal-159409-pl.html',
-    },
-    { rotulo: 'Simulador oficial, no Meu INSS', href: 'https://meu.inss.gov.br/' },
-  ],
-  /** Tema do agendamento que recebe quem veio da calculadora */
-  tema: 'Revisões e planejamento previdenciário',
+  /** Só o nome das fontes, sem link: a página não manda ninguém para fora daqui */
+  fontes: 'a Emenda Constitucional 103/2019 e a tabela do INSS para 2027',
 } as const;
 
 /**

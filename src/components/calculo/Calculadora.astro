@@ -1,11 +1,14 @@
 ---
 /**
- * Calculadora da aposentadoria. A conta é de src/lib/previdencia.ts; aqui só a
+ * Pré-simulação da aposentadoria. A conta é de src/lib/previdencia.ts; aqui só a
  * tela: perguntas de um lado e a folha do resultado do outro, que se refaz a cada
- * resposta. Nada sai do navegador.
+ * resposta. O resultado termina no que falta conferir e no WhatsApp da advogada, com
+ * o resumo já escrito. Fora essa mensagem, que é a pessoa quem envia, nada sai do
+ * navegador.
  */
-import { calculo, linkAgendar } from '@/content/data';
-import { withBase } from '@/lib/paths';
+import { calculo } from '@/content/data';
+import { waLink, waMensagemPadrao } from '@/lib/wa';
+import IconeWhats from '@/components/ui/IconeWhats.astro';
 
 const regras = Object.entries(calculo.regras).map(([id, r]) => ({ id, ...r }));
 const faltas = [
@@ -56,44 +59,50 @@ const faltas = [
         </fieldset>
 
         <fieldset class="calc-campo">
-          <legend>Quanto tempo de contribuição você tem até hoje?</legend>
-          <div class="calc-tempo">
-            <div class="contador" data-max="60">
-              <button type="button" data-soma="-1" aria-label="Um ano a menos">−</button>
-              <label><input name="anos" inputmode="numeric" maxlength="2" /><span>anos</span></label>
-              <button type="button" data-soma="1" aria-label="Um ano a mais">+</button>
-            </div>
-            <div class="contador" data-max="11">
-              <button type="button" data-soma="-1" aria-label="Um mês a menos">−</button>
-              <label><input name="meses" inputmode="numeric" maxlength="2" /><span>meses</span></label>
-              <button type="button" data-soma="1" aria-label="Um mês a mais">+</button>
-            </div>
+          <legend>Você sabe quanto tempo de contribuição tem?</legend>
+          <div class="duas-opcoes tres-opcoes">
+            {calculo.certeza.map((c) => (
+              <label><input type="radio" name="sabe" value={c.id} /><span>{c.rotulo}</span></label>
+            ))}
           </div>
-          <input
-            type="range"
-            class="regua"
-            id="regua-anos"
-            min="0"
-            max="45"
-            step="1"
-            value="0"
-            aria-label="Anos de contribuição"
-          />
-          <p class="calc-erro" id="erro-tempo" role="alert"></p>
-          <p class="calc-dica">
-            Não sabe? O total aparece em “Simular Aposentadoria”, no
-            <a href="https://meu.inss.gov.br/" target="_blank" rel="noopener noreferrer">Meu INSS&nbsp;↗</a>
+          <div id="campo-tempo" class="calc-surge" hidden>
+            <div class="calc-tempo">
+              <div class="contador" data-max="60">
+                <button type="button" data-soma="-1" aria-label="Um ano a menos">−</button>
+                <label><input name="anos" inputmode="numeric" maxlength="2" /><span>anos</span></label>
+                <button type="button" data-soma="1" aria-label="Um ano a mais">+</button>
+              </div>
+              <div class="contador" data-max="11">
+                <button type="button" data-soma="-1" aria-label="Um mês a menos">−</button>
+                <label><input name="meses" inputmode="numeric" maxlength="2" /><span>meses</span></label>
+                <button type="button" data-soma="1" aria-label="Um mês a mais">+</button>
+              </div>
+            </div>
+            <input
+              type="range"
+              class="regua"
+              id="regua-anos"
+              min="0"
+              max="45"
+              step="1"
+              value="0"
+              aria-label="Anos de contribuição"
+            />
+            <p class="calc-erro" id="erro-tempo" role="alert"></p>
+          </div>
+          <p class="calc-dica calc-surge" id="dica-naosei" hidden>
+            Sem problema. Responda o resto, e o escritório confere o tempo com você.
           </p>
         </fieldset>
 
-        <fieldset class="calc-campo" id="campo-depois" hidden>
+        <fieldset class="calc-campo calc-surge" id="campo-depois" hidden>
           <legend>De novembro de 2019 para cá, você contribuiu</legend>
           <div class="duas-opcoes tres-opcoes">
             <label><input type="radio" name="depois" value="todos" /><span>Todo mês</span></label>
             <label><input type="radio" name="depois" value="parte" /><span>Em parte</span></label>
             <label><input type="radio" name="depois" value="nada" /><span>Nada</span></label>
           </div>
-          <div class="calc-tempo" id="campo-parte" hidden>
+          <div class="calc-tempo calc-surge" id="campo-parte" hidden>
             <div class="contador" data-max="60">
               <button type="button" data-soma="-1" aria-label="Um ano a menos, depois de 2019">−</button>
               <label><input name="danos" inputmode="numeric" maxlength="2" /><span>anos</span></label>
@@ -106,6 +115,18 @@ const faltas = [
             </div>
           </div>
           <p class="calc-erro" id="erro-depois" role="alert"></p>
+        </fieldset>
+
+        <fieldset class="calc-campo">
+          <legend>Algum destes faz parte da sua história?</legend>
+          <p class="calc-dica">
+            Cada um pode mudar a contagem do tempo. Se não for o seu caso, siga em frente.
+          </p>
+          <div class="calc-marcas">
+            {calculo.situacoes.map((s) => (
+              <label><input type="checkbox" name="situacoes" value={s.id} /><span>{s.rotulo}</span></label>
+            ))}
+          </div>
         </fieldset>
 
         <fieldset class="calc-campo">
@@ -127,8 +148,8 @@ const faltas = [
       <div id="resultado" class="calc-folha" data-estado="vazio">
         <!-- Antes da conta: o que já foi respondido e o que falta -->
         <div class="calc-vazio">
-          <p class="rotulo-caps text-gold-deep">Resultado</p>
-          <p class="calc-manchete">Responda e a data aparece aqui</p>
+          <p class="rotulo-caps text-gold-deep">Pré-simulação</p>
+          <p class="calc-manchete">Responda e a estimativa aparece aqui</p>
           <ul class="calc-faltas" role="list">
             {faltas.map(([id, texto]) => <li data-falta={id}>{texto}</li>)}
           </ul>
@@ -139,48 +160,78 @@ const faltas = [
           <p class="calc-manchete" id="calc-manchete"></p>
           <p class="calc-sub" id="calc-sub"></p>
 
-          <div class="calc-eixo" aria-hidden="true"><span>hoje</span><span id="calc-fim"></span></div>
-          <div class="calc-regras" id="calc-regras">
-            {regras.map((r) => (
-              <details class="regra suave" data-regra={r.id} hidden>
-                <summary>
-                  <span class="regra-nome">{r.nome}</span>
-                  <span class="regra-data"></span>
-                  <span class="regra-barra" aria-hidden="true"><i></i></span>
-                  <span class="regra-valor"><span></span><em>maior percentual</em></span>
-                  <svg class="regra-sinal" width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                    <path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                </summary>
-                <div class="suave-corpo">
-                  <p>{r.explica} <span class="regra-exige"></span></p>
-                </div>
-              </details>
-            ))}
+          <!-- Logo abaixo da data, para ela nunca aparecer sozinha -->
+          <div class="calc-conferir">
+            <h2>O que falta conferir</h2>
+            <ul role="list">
+              {calculo.certeza.map((c) => (
+                <li data-confere={c.id} hidden><strong>{c.titulo}.</strong> {c.conferir}</li>
+              ))}
+              {calculo.situacoes.map((s) => (
+                <li data-confere={s.id} hidden><strong>{s.rotulo}.</strong> {s.conferir}</li>
+              ))}
+            </ul>
+            <p>{calculo.conferencia}</p>
+            <a
+              href={waLink(waMensagemPadrao)}
+              target="_blank"
+              rel="noopener noreferrer"
+              id="calc-levar"
+              class="btn-clean calc-whats"
+            >
+              <IconeWhats tamanho={20} />
+              {calculo.botao}
+              <span class="sr-only">, abre em nova aba</span>
+            </a>
+            <p class="calc-nota">{calculo.botaoNota}</p>
           </div>
 
-          <div class="calc-media">
-            <label for="calc-media-campo">Quer ver em reais? Digite a média dos seus salários</label>
-            <div class="calc-dinheiro">
-              <span aria-hidden="true">R$</span>
-              <input id="calc-media-campo" name="media" inputmode="decimal" maxlength="12" autocomplete="off" />
+          <div class="so-conta">
+            <h2 class="calc-comparar">Regra por regra</h2>
+            <div class="calc-eixo" aria-hidden="true"><span>hoje</span><span id="calc-fim"></span></div>
+            <div class="calc-regras" id="calc-regras">
+              {regras.map((r) => (
+                <details class="regra suave" data-regra={r.id} hidden>
+                  <summary>
+                    <span class="regra-nome">{r.nome}</span>
+                    <span class="regra-data"></span>
+                    <span class="regra-barra" aria-hidden="true"><i></i></span>
+                    <span class="regra-valor"><span></span><em>maior percentual</em></span>
+                    <svg class="regra-sinal" width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                      <path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </summary>
+                  <div class="suave-corpo">
+                    <p>{r.explica} <span class="regra-exige"></span></p>
+                  </div>
+                </details>
+              ))}
             </div>
-            <p class="calc-nota">
-              A lei usa a média de todos os salários desde julho de 1994. O valor não fica abaixo do
-              salário mínimo nem acima do teto do INSS, que em {calculo.valores.ano} são
-              R$&nbsp;{calculo.valores.piso.toLocaleString('pt-BR')} e
-              R$&nbsp;{calculo.valores.teto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.
-            </p>
+
+            <details class="calc-media suave" id="calc-reais">
+              <summary>
+                Ver uma estimativa em reais
+                <svg class="regra-sinal" width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="m4 7 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </summary>
+              <div class="suave-corpo">
+                <label for="calc-media-campo">Média dos seus salários</label>
+                <div class="calc-dinheiro">
+                  <span aria-hidden="true">R$</span>
+                  <input id="calc-media-campo" name="media" inputmode="decimal" maxlength="12" autocomplete="off" />
+                </div>
+                <p class="calc-nota">
+                  A lei usa a média de todos os salários desde julho de 1994. O valor não fica abaixo do
+                  salário mínimo nem acima do teto do INSS, que em {calculo.valores.ano} são
+                  R$&nbsp;{calculo.valores.piso.toLocaleString('pt-BR')} e
+                  R$&nbsp;{calculo.valores.teto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.
+                </p>
+              </div>
+            </details>
           </div>
 
-          <a
-            href={withBase(linkAgendar('Previdenciário', calculo.tema))}
-            id="calc-levar"
-            class="btn-clean w-full"
-          >
-            Conferir com a advogada
-          </a>
-          <p class="calc-nota mt-4">{calculo.aviso}</p>
+          <p class="calc-nota calc-aviso">{calculo.aviso}</p>
         </div>
       </div>
     </div>
@@ -205,6 +256,7 @@ const faltas = [
     MESES,
     partes,
     REFORMA,
+    soPelaIdade,
     type Caso,
     type IdRegra,
     type Regra,
@@ -218,6 +270,7 @@ const faltas = [
   const chip = document.getElementById('calc-chip') as HTMLAnchorElement;
   const regua = document.getElementById('regua-anos') as HTMLInputElement;
   const media = document.getElementById('calc-media-campo') as HTMLInputElement;
+  const levar = document.getElementById('calc-levar') as HTMLAnchorElement;
   const el = (id: string) => document.getElementById(id)!;
 
   const valores = JSON.parse(raiz.dataset.valores!) as { ano: number; piso: number; teto: number };
@@ -230,6 +283,9 @@ const faltas = [
   const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
   const marcado = (n: string) =>
     form.querySelector<HTMLInputElement>(`input[name="${n}"]:checked`)?.value ?? '';
+  const situacoes = () => [
+    ...form.querySelectorAll<HTMLInputElement>('input[name="situacoes"]:checked'),
+  ];
   const numero = (n: string) => {
     const v = campo(n).value.trim();
     return v === '' ? null : Number(v);
@@ -260,10 +316,15 @@ const faltas = [
     return limpo && Number.isFinite(v) && v > 0 ? v : null;
   }
 
-  /** Junta as respostas. Devolve o caso pronto ou só o que falta. */
+  /**
+   * Junta as respostas. Devolve o caso pronto para a conta, a data só pela idade para
+   * quem não sabe o tempo, ou o que ainda falta responder.
+   */
   function ler() {
     const nasc = lerNascimento();
-    const tempo = tempoDe('anos', 'meses');
+    const sabe = marcado('sabe');
+    const naoSabe = sabe === 'naosei';
+    const tempo = sabe === '' || naoSabe ? null : tempoDe('anos', 'meses');
     const antes = marcado('antes');
     const depoisEscolha = marcado('depois');
     let erroTempo = '';
@@ -299,13 +360,16 @@ const faltas = [
       sexo: marcado('sexo') !== '',
       nascimento: nasc.valor !== null,
       antes: antes !== '',
-      tempo: tempo !== null && !erroTempo,
-      depois: depois !== null && !erroDepois,
+      tempo: naoSabe || (tempo !== null && !erroTempo),
+      depois: naoSabe || (depois !== null && !erroDepois),
       continua: marcado('continua') !== '',
     };
-    const caso: Caso | null = Object.values(pronto).every(Boolean)
+    const tudo = Object.values(pronto).every(Boolean);
+    const sexo = marcado('sexo') === 'homem' ? 'homem' : 'mulher';
+    const idade = tudo && naoSabe ? soPelaIdade(sexo, nasc.valor!, antes === 'sim') : null;
+    const caso: Caso | null = tudo && !naoSabe
       ? {
-          sexo: marcado('sexo') === 'homem' ? 'homem' : 'mulher',
+          sexo,
           nascimento: nasc.valor!,
           antesDaReforma: antes === 'sim',
           tempo: tempo!,
@@ -314,7 +378,7 @@ const faltas = [
           hoje,
         }
       : null;
-    return { pronto, caso };
+    return { pronto, caso, idade };
   }
 
   /* ---------------------------------------------------------------- texto -- */
@@ -368,17 +432,31 @@ const faltas = [
   }
 
   /* ----------------------------------------------------------------- tela -- */
+  /** O que a conta responde, na folha, na etiqueta do celular e no WhatsApp */
+  interface Resposta {
+    rotulo: string;
+    manchete: string;
+    sub: string;
+    etiqueta: string;
+    recado: string;
+  }
+
   let completo = false;
+  let levou = false;
   let fala = 0;
   let ordem = '';
 
   function pintar() {
-    const { pronto, caso } = ler();
-    el('campo-depois').hidden = marcado('antes') !== 'sim';
+    const { pronto, caso, idade } = ler();
+    const sabe = marcado('sabe');
+    const digita = sabe === 'sei' || sabe === 'alto';
+    el('campo-tempo').hidden = !digita;
+    el('dica-naosei').hidden = sabe !== 'naosei';
+    el('campo-depois').hidden = !digita || marcado('antes') !== 'sim';
     el('campo-parte').hidden = marcado('depois') !== 'parte';
     folha.querySelectorAll<HTMLElement>('[data-falta]').forEach((li) => {
       const id = li.dataset.falta!;
-      li.hidden = id === 'depois' && marcado('antes') === 'nao';
+      li.hidden = id === 'depois' && (marcado('antes') === 'nao' || sabe === 'naosei');
       li.toggleAttribute('data-ok', pronto[id]);
     });
     const anos = numero('anos') ?? 0;
@@ -386,13 +464,65 @@ const faltas = [
     regua.style.setProperty('--cheio', String(Number(regua.value) / Number(regua.max)));
     guardar();
 
-    folha.dataset.estado = caso ? 'cheio' : 'vazio';
-    if (!caso) {
+    folha.dataset.estado = caso ? 'cheio' : idade ? 'idade' : 'vazio';
+    if (!caso && !idade) {
       completo = false;
       chip.hidden = true;
       return;
     }
 
+    const r = caso ? pelasRegras(caso) : pelaIdade(idade!);
+    el('calc-rotulo').textContent = r.rotulo;
+    el('calc-manchete').textContent = r.manchete;
+    el('calc-sub').textContent = r.sub;
+    const confere = new Set([sabe, ...situacoes().map((x) => x.value)]);
+    folha.querySelectorAll<HTMLElement>('[data-confere]').forEach((li) => {
+      li.hidden = !confere.has(li.dataset.confere!);
+    });
+    levar.href = `${levar.href.split('?')[0]}?text=${encodeURIComponent(mensagem(caso, r.recado))}`;
+
+    chip.querySelector('span')!.textContent = r.etiqueta;
+    window.clearTimeout(fala);
+    fala = window.setTimeout(() => {
+      el('calc-fala').textContent = `${r.rotulo}: ${r.manchete}. ${r.sub}`;
+    }, 900);
+
+    completo = true;
+    chip.hidden = folhaVisivel;
+    /* Na primeira vez que a conta fecha, a tela leva até a resposta: no celular ela
+       está embaixo das perguntas; no computador, pode ter passado do topo. Só na
+       primeira: quem volta para corrigir uma resposta fica onde está. */
+    if (!levou) {
+      levou = true;
+      const topo = folha.getBoundingClientRect().top;
+      if (iniciado && (topo > window.innerHeight * 0.4 || topo < 0))
+        window.setTimeout(() => void irPara(pontoDaSecao(folha)), 260);
+    }
+  }
+
+  /** Sem o tempo de contribuição, só dá para dizer quando a idade se completa */
+  function pelaIdade({ data, anosMinimos }: ReturnType<typeof soPelaIdade>): Resposta {
+    const base = {
+      rotulo: 'Pela pré-simulação',
+      manchete: 'Falta conferir o seu tempo',
+      etiqueta: 'Falta conferir o seu tempo',
+    };
+    if (data <= hoje)
+      return {
+        ...base,
+        sub: `A idade mínima você já tem. Falta confirmar se a contribuição chega a ${anosMinimos} anos.`,
+        recado: `*Idade mínima:* já tenho. Falta confirmar os ${anosMinimos} anos de contribuição`,
+      };
+    const antes = marcado('antes') === 'sim' ? ' Com mais tempo, pode ser antes.' : '';
+    return {
+      ...base,
+      sub: `Pela idade, a aposentadoria pode vir em ${mesAno(data)}, com ao menos ${anosMinimos} anos de contribuição.${antes}`,
+      recado: `*Estimativa pela idade:* ${mesAno(data)}, com ao menos ${anosMinimos} anos de contribuição`,
+    };
+  }
+
+  /** A comparação regra por regra. Desenha as linhas e devolve a resposta. */
+  function pelasRegras(caso: Caso): Resposta {
     const res = calcular(caso);
     const m = lerMedia();
     const prontas = res.regras.filter((r) => r.cumprida);
@@ -413,25 +543,6 @@ const faltas = [
         )
       : null;
 
-    let rotulo = 'Primeira data possível';
-    let manchete = '';
-    let sub = '';
-    if (prontas.length) {
-      rotulo = 'Pela simulação';
-      manchete = 'Você já cumpre os requisitos';
-      sub = `${prontas.length === 1 ? 'Pela regra' : 'Pelas regras'}: ${lista(prontas.map((r) => nomes[r.id].toLowerCase()))}.`;
-    } else if (res.primeira) {
-      const r = res.primeira;
-      manchete = mesAno(r.data!);
-      sub = `${nomes[r.id]}, aos ${emAnosEMeses(r.idade)}. ${quantoFalta(mesesEntre(hoje, r.data!))}.`;
-    } else {
-      rotulo = 'Parando agora';
-      manchete = 'Nenhuma regra se completa';
-      sub = 'Falta tempo de contribuição. Se voltar a contribuir, a conta muda.';
-    }
-    el('calc-rotulo').textContent = rotulo;
-    el('calc-manchete').textContent = manchete;
-    el('calc-sub').textContent = sub;
     el('calc-fim').textContent = futuras.length
       ? String(Math.max(...futuras.map((r) => partes(r.data!).ano)))
       : '';
@@ -485,28 +596,81 @@ const faltas = [
       ordem = nova;
     }
 
-    chip.querySelector('span')!.textContent = prontas.length ? 'Já cumpre os requisitos' : manchete;
-    window.clearTimeout(fala);
-    fala = window.setTimeout(() => {
-      el('calc-fala').textContent = `${rotulo}: ${manchete}. ${sub}`;
-    }, 900);
-
-    /* Na primeira vez que a conta fecha, o celular leva até ela */
-    if (!completo) {
-      completo = true;
-      if (iniciado && folha.getBoundingClientRect().top > window.innerHeight * 0.75)
-        window.setTimeout(() => void irPara(pontoDaSecao(folha)), 260);
+    if (prontas.length) {
+      const quais = lista(prontas.map((r) => nomes[r.id].toLowerCase()));
+      return {
+        rotulo: 'Pela pré-simulação',
+        manchete: 'Os requisitos já podem estar cumpridos',
+        sub: `${prontas.length === 1 ? 'Pela regra' : 'Pelas regras'}: ${quais}.`,
+        etiqueta: 'Já pode ter os requisitos',
+        recado: `*Pela pré-simulação:* já cumpriria ${quais}`,
+      };
     }
-    chip.hidden = folhaVisivel;
+    if (res.primeira) {
+      const r = res.primeira;
+      const quando = mesAno(r.data!);
+      return {
+        rotulo: 'Primeira data estimada',
+        manchete: quando,
+        sub: `${nomes[r.id]}, aos ${emAnosEMeses(r.idade)}. ${quantoFalta(mesesEntre(hoje, r.data!))}.`,
+        etiqueta: quando,
+        recado: `*Primeira data estimada:* ${quando}, ${nomes[r.id].toLowerCase()}`,
+      };
+    }
+    return {
+      rotulo: 'Parando agora',
+      manchete: 'Nenhuma regra se completa',
+      sub: 'Falta tempo de contribuição. Se voltar a contribuir, a conta muda.',
+      etiqueta: 'Nenhuma regra se completa',
+      recado: '*Pela pré-simulação:* nenhuma regra se completa sem novas contribuições',
+    };
+  }
+
+  /* ------------------------------------------------------------- WhatsApp -- */
+  /** As respostas e a estimativa, prontas para a advogada seguir dali. No WhatsApp, o
+      que está entre asteriscos aparece em negrito. */
+  function mensagem(caso: Caso | null, recado: string): string {
+    const n = partes(lerNascimento().valor!);
+    const dois = (v: number) => String(v).padStart(2, '0');
+    const simNao = (nome: string) => (marcado(nome) === 'sim' ? 'sim' : 'não');
+    const historia = situacoes().map((x) => {
+      const r = x.closest('label')!.textContent!.trim();
+      return r.charAt(0).toLowerCase() + r.slice(1);
+    });
+    const m = caso && lerMedia();
+    return [
+      'Olá, Dra. Quesia! Fiz a pré-simulação da aposentadoria no site e quero conferir o meu tempo de contribuição.',
+      '',
+      `*Sexo:* ${marcado('sexo')}`,
+      `*Nascimento:* ${dois(n.dia)}/${dois(n.mes)}/${n.ano}`,
+      `*Já contribuía antes da reforma de 2019:* ${simNao('antes')}`,
+      `*Tempo de contribuição:* ${
+        caso
+          ? `${emAnosEMeses(caso.tempo)}, ${marcado('sabe') === 'sei' ? 'ao certo' : 'por alto'}`
+          : 'não sei'
+      }`,
+      caso?.antesDaReforma &&
+        `*Depois da reforma:* ${caso.depois ? emAnosEMeses(caso.depois) : 'nada'}`,
+      `*Vou seguir contribuindo:* ${simNao('continua')}`,
+      historia.length && `*Na minha história:* ${lista(historia)}`,
+      '',
+      recado,
+      m && `*Média dos salários:* R$ ${m.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+    ]
+      .filter((linha) => typeof linha === 'string')
+      .join('\n');
   }
 
   /* ------------------------------------------------- lembrar nesta visita -- */
-  const NOMES = ['sexo', 'dia', 'mes', 'ano', 'antes', 'anos', 'meses', 'depois', 'danos', 'dmeses', 'continua'];
+  const NOMES = ['sexo', 'dia', 'mes', 'ano', 'antes', 'sabe', 'anos', 'meses', 'depois', 'danos', 'dmeses', 'continua'];
   let iniciado = false;
 
   function guardar() {
     if (!iniciado) return;
-    const v: Record<string, string> = { media: media.value };
+    const v: Record<string, string> = {
+      media: media.value,
+      situacoes: situacoes().map((x) => x.value).join(),
+    };
     NOMES.forEach((n) => {
       const c = form.elements.namedItem(n);
       v[n] = c instanceof RadioNodeList ? c.value : (c as HTMLInputElement).value;
@@ -527,7 +691,14 @@ const faltas = [
     try {
       const v = JSON.parse(sessionStorage.getItem(CHAVE) ?? '{}') as Record<string, string>;
       NOMES.forEach((n) => v[n] && por(n, v[n]));
-      if (v.media) media.value = v.media;
+      if (v.media) {
+        media.value = v.media;
+        (el('calc-reais') as HTMLDetailsElement).open = true;
+      }
+      (v.situacoes ?? '').split(',').forEach((s) => {
+        const c = s && form.querySelector<HTMLInputElement>(`input[name="situacoes"][value="${s}"]`);
+        if (c) c.checked = true;
+      });
       /* O que foi escolhido na prévia da página inicial vale por cima */
       const p = JSON.parse(sessionStorage.getItem('qc-previa') ?? 'null');
       if (p) {
@@ -597,33 +768,6 @@ const faltas = [
     const v = lerMedia();
     media.value = v === null ? '' : v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     guardar();
-  });
-
-  /* Quem segue para o agendamento leva um resumo, que lá pode ser mudado ou apagado */
-  el('calc-levar').addEventListener('click', () => {
-    const { caso } = ler();
-    if (!caso) return;
-    const res = calcular(caso);
-    const n = partes(caso.nascimento);
-    const dois = (v: number) => String(v).padStart(2, '0');
-    const h = partes(hoje);
-    const linhas = [
-      `Simulação feita no site em ${dois(h.dia)}/${dois(h.mes)}/${h.ano}.`,
-      `${caso.sexo === 'mulher' ? 'Mulher, nascida' : 'Homem, nascido'} em ${dois(n.dia)}/${dois(n.mes)}/${n.ano}.`,
-      `${emAnosEMeses(caso.tempo)} de contribuição${caso.antesDaReforma ? `, sendo ${caso.depois ? emAnosEMeses(caso.depois) : 'nada'} depois da reforma` : ', tudo depois da reforma'}. ${caso.continua ? 'Segue contribuindo.' : 'Parou de contribuir.'}`,
-      res.regras.some((r) => r.cumprida)
-        ? `Já cumpriria: ${lista(res.regras.filter((r) => r.cumprida).map((r) => nomes[r.id].toLowerCase()))}.`
-        : res.primeira
-          ? `Primeira data: ${mesAno(res.primeira.data!)}, ${nomes[res.primeira.id].toLowerCase()}.`
-          : 'Nenhuma regra se completa sem novas contribuições.',
-    ];
-    const m = lerMedia();
-    if (m) linhas.push(`Média informada: R$ ${m.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`);
-    try {
-      sessionStorage.setItem('qc-simulacao', linhas.join('\n'));
-    } catch {
-      /* sem armazenamento, o formulário abre sem o resumo */
-    }
   });
 
   /* No celular o resultado fica abaixo das perguntas: enquanto ele está fora da

@@ -1,8 +1,8 @@
 ---
 /**
- * Aba de cálculo. A conta é informativa e genérica, sem consulta jurídica: o
- * Provimento 205/2021 da OAB só não aceita aplicativo que responda no lugar da
- * advogada. O texto do aviso e o que fica de fora moram em data.ts.
+ * Aba de cálculo: a pré-simulação, que termina no WhatsApp da advogada. A conta é
+ * informativa e genérica, sem consulta jurídica: o Provimento 205/2021 da OAB só não
+ * aceita aplicativo que responda no lugar dela. Os textos moram em data.ts.
  */
 import '@/styles/calculo.css';
 import SiteLayout from '@/layouts/SiteLayout.astro';
@@ -24,8 +24,8 @@ const idade = (meses: number) =>
 <SiteLayout aba="calculo" {...seoPaginas.calculo} caminho="/calculo-previdenciario/">
   <CapaPagina
     slot="capa"
-    eyebrow="Cálculo previdenciário"
-    texto="Responda seis perguntas e compare todas as regras do INSS. A conta muda na hora."
+    eyebrow="Pré-simulação"
+    texto="Responda, compare as regras do INSS e continue com a Dra. Quesia no WhatsApp."
     continua
   >
     Quando você pode <span class="texto-ouro-claro">se aposentar</span>?
@@ -97,14 +97,7 @@ const idade = (meses: number) =>
           </a>
 
           <div class="calc-fontes">
-            <p>Regras conferidas em {calculo.conferidoEm}</p>
-            <ul role="list">
-              {calculo.fontes.map((f) => (
-                <li>
-                  <a href={f.href} target="_blank" rel="noopener noreferrer">{f.rotulo}&nbsp;↗</a>
-                </li>
-              ))}
-            </ul>
+            <p>Regras conferidas em {calculo.conferidoEm}, com {calculo.fontes}.</p>
           </div>
         </div>
       </div>

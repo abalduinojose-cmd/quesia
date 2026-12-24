@@ -10,7 +10,7 @@ cima no computador, barra de abas embaixo no celular.
 | ------------------- | -------------------------- | ----------------------------------------------------- |
 | Início              | `/`                        | capa, temas em pasta, prévia do cálculo, avaliações, equipe |
 | Áreas               | `/areas/`                  | todos os temas, cada um já leva ao agendamento        |
-| Cálculo INSS        | `/calculo-previdenciario/` | simulação da aposentadoria, regra por regra           |
+| Cálculo INSS        | `/calculo-previdenciario/` | pré-simulação da aposentadoria, que segue no WhatsApp |
 | Sobre               | `/sobre/`                  | a advogada, formação, como funciona, Instagram        |
 | Equipe              | `/equipe/`                 | quem trabalha no escritório                           |
 | Contato             | `/contato/`                | endereço, mapa, canais e perguntas frequentes         |
@@ -82,8 +82,14 @@ painel tem um botão que copia o endereço.
 - Ficam de fora, e a página avisa: professor, atividade especial, pessoa com
   deficiência, trabalhador rural, servidor público e benefícios que não são
   aposentadoria.
-- Nada do que a pessoa digita sai do aparelho. Se ela seguir para o agendamento, um
-  resumo vai para o campo "Resumo do caso", onde dá para mudar ou apagar.
+- É uma **pré-simulação**: mostra a estimativa, o que falta conferir e termina no
+  WhatsApp da advogada, com as respostas já escritas na mensagem. Não leva ao
+  simulador do INSS: o tempo que o cadastro mostra pode não valer na hora do pedido.
+- Quem não sabe o tempo de contribuição também chega ao fim: aí a conta é só pela
+  idade.
+- Os textos de "O que falta conferir" ficam em `calculo.certeza` e `calculo.situacoes`,
+  em `src/content/data.ts`.
+- Nada do que a pessoa digita sai do aparelho, a não ser na mensagem que ela envia.
 
 ## Banco de dados (Supabase)
 
@@ -125,7 +131,7 @@ guarda dados no navegador.
   em CSS (`animation-timeline: view()`), e onde não há suporte entra um observador.
 - React só no agendamento e no funil de precatórios. O resto é Astro com scripts
   pequenos, para a página inicial abrir rápido no celular.
-- Botões levam ao agendamento. WhatsApp, só no rodapé.
+- Botões levam ao agendamento. WhatsApp, só no rodapé e no fim da pré-simulação.
 - Publicidade da advocacia (Provimento 205/2021): sem promessa de resultado nem de
   prazo, e a simulação sempre se apresenta como informativa.
 
@@ -135,7 +141,8 @@ guarda dados no navegador.
 - [ ] **Equipe**: número da OAB da Dra. Patricia Becker, grafia dos nomes e a função de
       cada uma.
 - [ ] **Termos de uso** (`/termos/`): ler e aprovar o texto.
-- [ ] **Cálculo da aposentadoria**: ler a página e aprovar os textos.
+- [ ] **Pré-simulação da aposentadoria**: aprovar as frases de "O que falta conferir" e a
+      mensagem que chega no WhatsApp.
 - [ ] **Avaliações no site** e **valor da consulta (R$ 150)** no passo 4 do
       agendamento: os dois estão no ar a pedido, e o Provimento 205/2021 tem
       restrições sobre os dois assuntos. Para desligar as avaliações,
